@@ -71,7 +71,41 @@ def test_purchases_date_range(client):
     assert 1 <= len(r.json()) <= 5
 
 
-def test_phase2_still_stubbed(client):
-    print("Running test_phase2_still_stubbed")
-    # delete this test once you implement Phase 2
-    assert client.get("/stats/revenue-by-state").status_code == 501
+def test_customer_purchases(client):
+    print("Running test_customer_purchases")
+    r = client.get("/customers/1/purchases")
+    assert r.status_code == 200
+    rows = r.json()
+    assert isinstance(rows, list)
+    if rows:
+        row = rows[0]
+        assert "product_name" in row
+        assert "department" in row
+        assert "amount" in row
+
+
+def test_revenue_by_state(client):
+    print("Running test_revenue_by_state")
+    r = client.get("/stats/revenue-by-state")
+    assert r.status_code == 200
+    rows = r.json()
+    assert len(rows) >= 1
+    assert {"key", "num_purchases", "revenue"} <= set(rows[0].keys())
+
+
+def test_revenue_by_month(client):
+    print("Running test_revenue_by_month")
+    r = client.get("/stats/revenue-by-month")
+    assert r.status_code == 200
+    rows = r.json()
+    assert len(rows) >= 1
+    assert len(rows[0]["key"]) == 7  # YYYY-MM
+
+
+def test_top_products(client):
+    print("Running test_top_products")
+    r = client.get("/products/top", params={"by": "revenue", "limit": 5})
+    assert r.status_code == 200
+    rows = r.json()
+    assert 1 <= len(rows) <= 5
+    assert rows[0]["revenue"] >= rows[-1]["revenue"]

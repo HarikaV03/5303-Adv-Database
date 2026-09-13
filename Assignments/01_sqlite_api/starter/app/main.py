@@ -130,19 +130,59 @@ _TODO = "not implemented -- see Assignments/01_sqlite_api/README.md"
          response_model=list[PurchaseDetail],
          dependencies=[Depends(require_api_key)])
 def customer_purchases(customer_id: int, db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 2)")
+    exists = db.execute(
+        "SELECT 1 FROM customers WHERE customer_id = ?", (customer_id,)
+    ).fetchone()
+    if exists is None:
+        raise HTTPException(404, f"no customer {customer_id}")
+
+    rows = db.execute(
+        """
+        SELECT pu.purchase_id, pu.purchase_date, pr.product_name,
+               pu.department, pu.amount
+        FROM purchases pu
+        JOIN products pr ON pr.product_id = pu.product_id
+        JOIN departments d ON d.department = pu.department
+        WHERE pu.customer_id = ?
+        ORDER BY pu.purchase_date DESC, pu.purchase_id DESC
+        """,
+        (customer_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/stats/revenue-by-state", response_model=list[RevenueRow],
          dependencies=[Depends(require_api_key)])
 def revenue_by_state(db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 2)")
+    rows = db.execute(
+        """
+        SELECT z.state_code AS key,
+               COUNT(*) AS num_purchases,
+               SUM(pu.amount) AS revenue
+        FROM purchases pu
+        JOIN customers c ON c.customer_id = pu.customer_id
+        JOIN zipcodes z ON z.zipcode = c.zipcode
+        GROUP BY z.state_code
+        ORDER BY revenue DESC
+        """
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/stats/revenue-by-month", response_model=list[RevenueRow],
          dependencies=[Depends(require_api_key)])
 def revenue_by_month(db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 2)")
+    rows = db.execute(
+        """
+        SELECT strftime('%Y-%m', pu.purchase_date) AS key,
+               COUNT(*) AS num_purchases,
+               SUM(pu.amount) AS revenue
+        FROM purchases pu
+        GROUP BY key
+        ORDER BY key
+        """
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/products/top", response_model=list[RevenueRow],
@@ -152,8 +192,21 @@ def top_products(
     by: str = Query("revenue", pattern="^(revenue|count)$"),
     limit: int = Query(10, ge=1, le=100),
 ):
-    raise HTTPException(501, _TODO + " (Phase 2)")
-
+    order = "revenue DESC" if by == "revenue" else "num_purchases DESC"
+    rows = db.execute(
+        f"""
+        SELECT pr.product_name AS key,
+               COUNT(*) AS num_purchases,
+               SUM(pu.amount) AS revenue
+        FROM purchases pu
+        JOIN products pr ON pr.product_id = pu.product_id
+        GROUP BY pr.product_id, pr.product_name
+        ORDER BY {order}
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 # --------------------------------------------------------------------------- #
 # Phase 3 -- gnarly queries                (implement all 8 + 2 of your own)

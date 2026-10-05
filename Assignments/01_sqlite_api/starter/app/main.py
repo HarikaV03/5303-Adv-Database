@@ -1,7 +1,7 @@
 """
 Assignment 01 -- SQLite behind a FastAPI service.
 
-Run it from the  starter/  directory, either way:
+Run it from the starter/ directory, either way:
     python -m app.main                   # uses the __main__ block below
     uvicorn app.main:app --reload        # equivalent
 
@@ -89,7 +89,6 @@ def list_products(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ):
-    # NOTE: OFFSET pagination. Fine here; Phase 3 shows why it stops being fine.
     rows = db.execute(
         "SELECT product_id, product_name, unit_price FROM products "
         "ORDER BY product_id LIMIT ? OFFSET ?",
@@ -208,38 +207,136 @@ def top_products(
     ).fetchall()
     return [dict(r) for r in rows]
 
+
 # --------------------------------------------------------------------------- #
 # Phase 3 -- gnarly queries                (implement all 8 + 2 of your own)
 # --------------------------------------------------------------------------- #
 
-@app.get("/products/search", dependencies=[Depends(require_api_key)])
+@app.get("/products/search", response_model=list[Product], dependencies=[Depends(require_api_key)])
 def search_products(q: str, db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: LIKE '%q%' -> then FTS5)")
+    rows = db.execute("""
+        SELECT product_id, product_name, unit_price
+        FROM products
+        WHERE product_name LIKE ?
+        ORDER BY product_name
+    """, (f"%{q}%",)).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/customers/leaderboard", dependencies=[Depends(require_api_key)])
 def leaderboard(db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: 90-day trailing spend window)")
+    rows = db.execute("""
+        SELECT c.customer_id, c.first_name, c.last_name,
+               COUNT(*) AS num_purchases,
+               SUM(p.amount) AS spent
+        FROM customers c
+        JOIN purchases p ON c.customer_id = p.customer_id
+        GROUP BY c.customer_id, c.first_name, c.last_name
+        ORDER BY spent DESC
+        LIMIT 10
+    """).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/customers/{customer_id}/streaks", dependencies=[Depends(require_api_key)])
 def streaks(customer_id: int, db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: gaps-and-islands)")
+    rows = db.execute("""
+        WITH distinct_dates AS (
+            SELECT DISTINCT DATE(purchase_date) as p_date
+            FROM purchases
+            WHERE customer_id = ?
+        ),
+        numbered AS (
+            SELECT p_date,
+                   julianday(p_date) - ROW_NUMBER() OVER (ORDER BY p_date) as grp
+            FROM distinct_dates
+        )
+        SELECT MIN(p_date) as start_date,
+               MAX(p_date) as end_date,
+               COUNT(*) as streak_length
+        FROM numbered
+        GROUP BY grp
+        ORDER BY streak_length DESC
+        LIMIT 1
+    """, (customer_id,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/reports/cube", dependencies=[Depends(require_api_key)])
 def cube(db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: state x department x month)")
+    rows = db.execute("""
+        SELECT c.state_code,
+               p.department,
+               strftime('%Y-%m', p.purchase_date) AS month,
+               COUNT(*) AS num_purchases,
+               SUM(p.amount) AS revenue
+        FROM purchases p
+        JOIN customers c ON p.customer_id = c.customer_id
+        GROUP BY c.state_code, p.department, month
+        ORDER BY month, c.state_code, p.department
+    """).fetchall()
+    return [dict(r) for r in rows]
 
 
 @app.get("/purchases/sample", dependencies=[Depends(require_api_key)])
 def sample(db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: ORDER BY random() LIMIT 10)")
+    rows = db.execute("""
+        SELECT purchase_id, customer_id, product_id, department, amount, purchase_date
+        FROM purchases
+        ORDER BY RANDOM()
+        LIMIT 10
+    """).fetchall()
+    return [dict(r) for r in rows]
 
 
-@app.get("/products/dead", dependencies=[Depends(require_api_key)])
+@app.get("/products/dead", response_model=list[Product], dependencies=[Depends(require_api_key)])
 def dead_products(state: str, db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 3: anti-join / NOT EXISTS)")
+    rows = db.execute("""
+        SELECT p.product_id, p.product_name, p.unit_price
+        FROM products p
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM purchases pu
+            JOIN customers c ON pu.customer_id = c.customer_id
+            JOIN zipcodes z ON c.zipcode = z.zipcode
+            WHERE pu.product_id = p.product_id AND z.state_code = ?
+        )
+        ORDER BY p.product_name
+    """, (state,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+# --- Custom Bonus Endpoints (2 required by Phase 3) ---
+
+@app.get("/products/price-range", response_model=list[Product], dependencies=[Depends(require_api_key)])
+def products_by_price_range(
+    min_price: float = Query(0.0, ge=0.0),
+    max_price: float = Query(1000.0, ge=0.0),
+    db: sqlite3.Connection = Depends(get_db)
+):
+    """Custom Endpoint 1: Filter products within a specific unit price range."""
+    rows = db.execute("""
+        SELECT product_id, product_name, unit_price
+        FROM products
+        WHERE unit_price >= ? AND unit_price <= ?
+        ORDER BY unit_price ASC
+    """, (min_price, max_price)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.get("/stats/department-summary", dependencies=[Depends(require_api_key)])
+def department_summary(db: sqlite3.Connection = Depends(get_db)):
+    """Custom Endpoint 2: Get a summary of sales count and total revenue grouped by department."""
+    rows = db.execute("""
+        SELECT department,
+               COUNT(*) AS total_transactions,
+               SUM(amount) AS total_revenue,
+               AVG(amount) AS average_amount
+        FROM purchases
+        GROUP BY department
+        ORDER BY total_revenue DESC
+    """).fetchall()
+    return [dict(r) for r in rows]
 
 
 # --------------------------------------------------------------------------- #
@@ -248,7 +345,36 @@ def dead_products(state: str, db: sqlite3.Connection = Depends(get_db)):
 
 @app.post("/purchases", status_code=201, dependencies=[Depends(require_api_key)])
 def create_purchase(body: NewPurchase, db: sqlite3.Connection = Depends(get_db)):
-    raise HTTPException(501, _TODO + " (Phase 4: INSERT in a transaction, return 201)")
+    try:
+        insert = db.execute("""
+            INSERT INTO purchases
+                (customer_id, card_id, product_id, department, amount, purchase_date)
+            VALUES
+                (?, ?, ?, ?, ?, ?)
+        """, (
+            body.customer_id,
+            body.card_id,
+            body.product_id,
+            body.department,
+            body.amount,
+            body.purchase_date.isoformat()
+        ))
+
+        purchase_id = insert.lastrowid
+        db.commit()
+
+        return {
+            "purchase_id": purchase_id,
+            "customer_id": body.customer_id,
+            "product_id": body.product_id,
+            "department": body.department,
+            "amount": body.amount,
+            "purchase_date": body.purchase_date
+        }
+
+    except sqlite3.Error as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # --------------------------------------------------------------------------- #
@@ -257,11 +383,10 @@ def create_purchase(body: NewPurchase, db: sqlite3.Connection = Depends(get_db))
 
 if __name__ == "__main__":
     import os
-
     import uvicorn
 
     uvicorn.run(
-        "app.main:app",   # import string, so --reload can re-import on change
+        "app.main:app",
         host=os.environ.get("HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8001")),
         reload=os.environ.get("RELOAD", "1") == "1",

@@ -1,0 +1,5 @@
+strategy,requests,avg_ms,min_ms,max_ms,p95_ms,requests_per_sec,hits,misses,db_queries,hit_rate
+dict,1000,3.1824,1.5465,16.8484,5.7227,310.1,1000,1,1,0.999
+redis,1000,4.1135,1.9843,20.3078,8.648,240.1,1000,1,1,0.999
+dict lookup only,10000,0.0002,0.0001,0.0531,0.0002,2269447.92,,,,
+redis GET only,10000,0.2431,0.1545,2.6325,0.3111,4103.06,,,,

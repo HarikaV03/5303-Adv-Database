@@ -1,0 +1,4 @@
+strategy,requests,avg_ms,min_ms,max_ms,p95_ms,requests_per_sec,hits,misses,db_queries,hit_rate
+no-cache,50,1147.8158,1052.4771,1858.3175,1264.8242,0.87,0,0,50,
+no-cache,100,1105.1126,1027.2552,1266.434,1193.7165,0.9,0,0,100,
+no-cache,200,1126.8096,1027.3796,1408.3275,1243.846,0.89,0,0,200,

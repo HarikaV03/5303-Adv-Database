@@ -1,0 +1,5 @@
+query,strategy,requests,avg_ms,min_ms,max_ms,p95_ms,requests_per_sec,hits,misses,db_queries,hit_rate
+aggregation,no-cache,200,1052.6555,955.401,1425.8061,1196.9502,0.95,0,0,200,
+aggregation,redis,200,3.4035,1.9943,9.8377,5.5419,290.26,200,1,1,0.995
+indexed lookup,no-cache,200,5.5701,2.1307,33.7829,13.0463,177.83,0,0,200,
+indexed lookup,redis,200,3.2899,1.9858,7.9106,4.8895,301.01,200,1,1,0.995

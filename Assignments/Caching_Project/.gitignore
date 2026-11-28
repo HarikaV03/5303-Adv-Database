@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+# Rebuilt by setup_db.py; ~10 MB, no need to commit it.
+shop.db

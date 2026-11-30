@@ -123,35 +123,51 @@ def _plan(cur: duckdb.DuckDBPyConnection, sql: str, params: dict, analyze: bool 
     tree = json.loads(cur.execute(f"EXPLAIN {mode} {sql}", params).fetchall()[0][1])
     lines: list[str] = []
 
+    # DuckDB 2.0 changed the JSON (the lab was written for 1.x), so this reads
+    # both: 1.x uses operator_name / operator_cardinality / operator_rows_scanned /
+    # operator_timing, 2.0 uses type / intermediate_rows / rows_scanned / timing.
     def walk(node: dict, depth: int) -> None:
-        name = node.get("operator_name") or node.get("name", "")
+        name = node.get("operator_name") or node.get("type") or node.get("name", "")
         info = node.get("extra_info", {})
-        if name in ("EXPLAIN_ANALYZE", "PROJECTION"):   # bookkeeping, not work: show what's under it
+        if name in ("EXPLAIN_ANALYZE", "PROJECTION", "RESULT_COLLECTOR"):   # bookkeeping, not work
             for child in node.get("children", []):
                 walk(child, depth)
             return
         parts = [name]
         if "Table" in info:
             parts[0] += " " + info["Table"].split(".")[-1]
+        elif name == "TABLE_SCAN" and node.get("name") and node["name"] != name:
+            parts[0] += " " + node["name"]          # 2.0 puts the table name here
         if "Type" in info:
             parts[0] += f" [{info['Type']}]"
         if "Join Type" in info:
             parts[0] += f" [{info['Join Type']}]"
         if info.get("Filters"):
             parts.append(f"filters: {info['Filters']}")
-        if node.get("operator_rows_scanned"):
-            parts.append(f"scanned {node['operator_rows_scanned']:,}")
-        if "operator_cardinality" in node:
-            parts.append(f"out {node['operator_cardinality']:,}")
+        scanned = node.get("operator_rows_scanned", node.get("rows_scanned"))
+        if scanned:
+            parts.append(f"scanned {scanned:,}")
+        if node.get("total_row_groups_to_scan"):
+            parts.append(f"row groups {node.get('row_groups_scanned', 0)}/{node['total_row_groups_to_scan']}")
+        out = node.get("operator_cardinality", node.get("intermediate_rows"))
+        if out is not None:
+            parts.append(f"out {out:,}")
         elif "Estimated Cardinality" in info:
             parts.append(f"~{info['Estimated Cardinality']} rows (estimate)")
-        if "operator_timing" in node:
-            parts.append(f"{node['operator_timing'] * 1000:.2f} ms")
+        timing = node.get("operator_timing", node.get("timing"))
+        if timing is not None:
+            parts.append(f"{timing * 1000:.2f} ms")
         lines.append("  " * depth + "  ".join(parts))
         for child in node.get("children", []):
             walk(child, depth + 1)
 
-    for root in (tree["children"] if isinstance(tree, dict) else tree):
+    if isinstance(tree, list):
+        roots = tree
+    elif "operator" in tree:          # 2.0
+        roots = tree["operator"]
+    else:                             # 1.x
+        roots = tree.get("children", [tree])
+    for root in roots:
         walk(root, 0)
     return lines
 

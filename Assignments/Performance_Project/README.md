@@ -43,3 +43,13 @@ bash scripts/run_duckdb.sh   # DuckDB unit: builds, wide table, parquet, driver,
 `datasets/store/...` and `datasets/people_products/...`, but those folders moved
 (`datasets/store2`, `datasets/store/people_products`, `reference/us_zips.csv`).
 It copies the lab into `~/fg` with the data where the lab expects it.
+
+## Fix I had to make for DuckDB 2.0
+
+Homebrew and pip installed DuckDB **2.0.1**, but the lab's API was written for
+DuckDB 1.x. DuckDB 2.0 changed the JSON that `EXPLAIN (ANALYZE, FORMAT json)`
+returns (the plan is under `"operator"` now, and `operator_cardinality`,
+`operator_rows_scanned`, `operator_timing` became `intermediate_rows`,
+`rows_scanned`, `timing`), so every DuckDB request crashed with
+`KeyError: 'children'`. I changed `_plan()` in `api/app/experiment_duckdb.py`
+to read both formats. Nothing else in the harness changed.

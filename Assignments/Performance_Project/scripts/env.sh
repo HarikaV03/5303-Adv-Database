@@ -3,6 +3,12 @@
 
 # this project folder (Assignments/Performance_Project)
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# my repo folder on the Mac is "adv database" (with a space), which breaks
+# paths in the commands below, so use a link to it with no space instead
+if [[ "$PROJ" == *" "* ]]; then
+    ln -sfn "$PROJ" "$HOME/.a02_project"
+    PROJ="$HOME/.a02_project"
+fi
 export PROJ
 
 # the professor's field guide, cloned outside my repo
@@ -44,11 +50,13 @@ log() {
 # its own process group, and wait until /health answers
 start_api() {
     local name="$1" cmd="$2" port="$3"
-    stop_api
+    stop_api "$port"
     cd "$API" || return 1
-    # the new session's leader writes its own pid: that pid is also the
-    # process group id, so stop_api can kill the API and all its workers
-    setsid bash -c "echo \$\$ > '$SCRATCH/api.pid'; exec env $cmd" > "$SCRATCH/api_$name.log" 2>&1 < /dev/null &
+    # python's os.setpgid(0, 0) puts it in its own process group (macOS has no setsid
+    # command). The group leader writes its pid, so stop_api can kill the API
+    # and all of its workers at once.
+    python3 -c 'import os, sys; os.setpgid(0, 0); os.execvp("bash", ["bash", "-c", sys.argv[1]])' \
+        "echo \$\$ > '$SCRATCH/api.pid'; exec env $cmd" > "$SCRATCH/api_$name.log" 2>&1 < /dev/null &
     cd - > /dev/null || return 1
     for _ in $(seq 1 90); do
         if curl -s "http://127.0.0.1:$port/health" > /dev/null; then
@@ -61,11 +69,36 @@ start_api() {
     return 1
 }
 
-# stop_api : stop the API that start_api started (and all its workers)
+# stop_api [PORT] : stop the API that start_api started (and all its workers)
 stop_api() {
     if [ -f "$SCRATCH/api.pid" ]; then
         kill -- -"$(cat "$SCRATCH/api.pid")" 2> /dev/null
         rm -f "$SCRATCH/api.pid"
         sleep 3
     fi
+    # anything still listening on the port (works on macOS and Linux)
+    if [ -n "$1" ]; then
+        lsof -ti tcp:"$1" -sTCP:LISTEN 2> /dev/null | xargs kill 2> /dev/null
+        sleep 1
+    fi
 }
+
+# machine_info : CPU, cores, RAM and disk, on macOS or Linux
+machine_info() {
+    uname -srm
+    if [ "$(uname)" = "Darwin" ]; then
+        echo "CPU: $(sysctl -n machdep.cpu.brand_string)"
+        echo "cores: $(sysctl -n hw.ncpu)"
+        echo "RAM: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+        sw_vers 2> /dev/null
+    else
+        lscpu | grep -E "Model name|^CPU\(s\)"
+        free -h | head -2
+    fi
+    df -h "$HOME" | tail -1
+}
+export -f machine_info
+
+# cores : how many CPU cores (nproc doesn't exist on macOS)
+cores() { getconf _NPROCESSORS_ONLN; }
+export -f cores

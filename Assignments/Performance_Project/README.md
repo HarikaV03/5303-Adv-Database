@@ -17,12 +17,12 @@ my own numbers on which engine fits which job.
 | `sqlite/` | one file per section (01_why ... 06_queries), my `your_turn_checks.sql`, `my_schema.sql`, `my_load.sql`, and the FINDINGS |
 | `duckdb/` | one file per section and the FINDINGS |
 | `api/` | my copy of the measurement API. My routes (Q03, Q08, Q15) are in `api/app/main.py`. Driver results are in `api/results_sqlite/` and `api/results_duckdb/` |
-| `scripts/` | the scripts I used to set up the Codespace and run every measurement |
+| `scripts/` | the scripts I used to set things up and run every measurement |
 | `runs/` | the raw output of every command those scripts ran |
 
 ## Machine and data location
 
-Everything ran in a **GitHub Codespace** (details in [runs/env.txt](runs/env.txt)).
+Everything ran on my MacBook, in the VS Code terminal (details in [runs/env.txt](runs/env.txt)).
 The generated databases are too big for git, so they live outside the repo:
 
 ```bash

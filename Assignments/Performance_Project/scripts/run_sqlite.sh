@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run_sqlite.sh -- everything the SQLite unit measures, saved to runs/sqlite_*.txt
-# and api/results_sqlite/. Takes about 20-40 minutes in a Codespace.
+# and api/results_sqlite/. Takes about 20-40 minutes.
 #
 #     bash scripts/run_sqlite.sh
 #
@@ -11,9 +11,9 @@ cd "$PROJ" || exit 1
 rm -f "$RUNS"/env.txt "$RUNS"/sqlite_*.txt "$RUNS"/api_tests.txt
 
 echo "################ machine"
-log env 'uname -srm; echo; lscpu | grep -E "Model name|^CPU\(s\)"; echo; free -h; echo; df -h $HOME | tail -1'
+log env 'machine_info'
 log env 'python --version; sqlite3 --version; python -c "import sqlite3; print(\"python sqlite3:\", sqlite3.sqlite_version)"; duckdb --version; python -c "import duckdb; print(\"python duckdb:\", duckdb.__version__)"'
-log env 'echo "Docker: no (Codespace VM, everything runs natively)"'
+log env 'echo "Docker: no, everything runs natively"'
 
 echo "################ 02 install"
 log sqlite_02_install 'sqlite3 --version'

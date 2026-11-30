@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run_duckdb.sh -- everything the DuckDB unit measures, saved to runs/duckdb_*.txt
 # and api/results_duckdb/. Run it after run_sqlite.sh (it needs the SQLite
-# databases). Takes about 20-30 minutes in a Codespace.
+# databases). Takes about 20-30 minutes.
 #
 #     bash scripts/run_duckdb.sh
 
@@ -95,7 +95,7 @@ log duckdb_07_extras "echo '== Q04 ANALYZE (noidx_1m)'; $RQ $D6/q04.sql customer
 log duckdb_07_extras "echo '== Q05 ANALYZE idx_1m vs noidx_1m'; $RQ $D6/q05.sql department=Games --db $DUCKDB_DIR/idx_1m.duckdb --analyze; $RQ $D6/q05.sql department=Games --db $DUCKDB_DIR/noidx_1m.duckdb --analyze"
 log duckdb_07_extras "echo '== Q09: all threads vs 1 thread (idx_1m)'; $RQ $D6/q09.sql --db $DUCKDB_DIR/idx_1m.duckdb --runs 5; $RQ $D6/q09.sql --db $DUCKDB_DIR/idx_1m.duckdb --runs 5 --threads 1"
 log duckdb_07_extras "echo '== Q07: all threads vs 1 thread (idx_1m)'; $RQ $D6/q07.sql start=2026-06-02 end=2026-09-01 --db $DUCKDB_DIR/idx_1m.duckdb --runs 5; $RQ $D6/q07.sql start=2026-06-02 end=2026-09-01 --db $DUCKDB_DIR/idx_1m.duckdb --runs 5 --threads 1"
-log duckdb_07_extras "echo '== nproc'; nproc"
+log duckdb_07_extras "echo '== CPU cores'; getconf _NPROCESSORS_ONLN"
 log duckdb_07_extras "echo '== Q03: how dates spread across row groups (noidx_1m)'; duckdb -readonly $DUCKDB_DIR/noidx_1m.duckdb \"SELECT rowid // 122880 AS row_group, min(purchase_date) AS first_date, max(purchase_date) AS last_date, count(*) AS rows FROM purchases GROUP BY 1 ORDER BY 1\""
 
 echo "== layout experiment: purchases sorted by date"

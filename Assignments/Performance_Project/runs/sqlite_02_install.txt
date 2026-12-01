@@ -1,0 +1,9 @@
+$ sqlite3 --version
+3.51.0 2025-06-12 13:14:41 f0ca7bba1c5e232e5d279fad6338121ab55af0c8c68c84cdfb18ba5114dcaapl (64-bit)
+
+$ python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
+3.50.4
+
+$ sqlite3 :memory: "SELECT 'it works', sqlite_version();"
+it works|3.51.0
+

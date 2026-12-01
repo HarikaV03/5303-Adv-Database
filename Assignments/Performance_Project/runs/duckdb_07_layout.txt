@@ -1,0 +1,129 @@
+$ cd /Users/harikav/5303_data/scratch && time duckdb sorted_1m.duckdb "ATTACH '/Users/harikav/5303_data/duckdb/noidx_1m.duckdb' AS src (READ_ONLY); CREATE TABLE purchases AS SELECT * FROM src.purchases ORDER BY purchase_date; CHECKPOINT;"
+┌─────────┐
+│ Success │
+│ boolean │
+└─────────┘
+  0 rows 
+
+real	0m0.137s
+user	0m0.429s
+sys	0m0.045s
+
+$ ls -l /Users/harikav/5303_data/scratch/sorted_1m.duckdb /Users/harikav/5303_data/duckdb/noidx_1m.duckdb
+-rw-r--r--@ 1 harikav  staff  14168064 Nov 30 17:00 /Users/harikav/5303_data/duckdb/noidx_1m.duckdb
+-rw-r--r--@ 1 harikav  staff  11808768 Nov 30 17:00 /Users/harikav/5303_data/scratch/sorted_1m.duckdb
+
+$ echo '== Q03 on noidx_1m'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q03.sql start=2025-03-01 end=2025-03-08 --db /Users/harikav/5303_data/duckdb/noidx_1m.duckdb --analyze; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q03.sql start=2025-03-01 end=2025-03-08 --db /Users/harikav/5303_data/duckdb/noidx_1m.duckdb --runs 5
+== Q03 on noidx_1m
+╭─ Summary ───────────╮
+│ Total Time: 0.0064s │
+│ Data Read:   8.6 MB │
+╰─────────────────────╯
+╭─ Top N ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Top: 100                                                                                                                      │
+│ Order By: purchase_date ASC, purchase_id ASC                                                                                  │
+│ 100 rows                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────┒┎──────────────────────────────────────────────────────────────╯
+╭─ Projection ──────────────────────────────────────────────────┚┖──────────────────────────────────────────────────────────────╮
+│ Projections: purchase_id, customer_id, product_id, department, amount, purchase_date                                          │
+│ 7,296 rows                                                                                                                0µs │
+╰───────────────────────────────────────────────────────────────┒┎──────────────────────────────────────────────────────────────╯
+╭─ Table Scan ──────────────────────────────────────────────────┚┖──────────────────────────────────────────────────────────────╮
+│ Table: noidx_1m.main.purchases                                                                                                │
+│ Type: Sequential Scan                                                                                                         │
+│ Projections: purchase_date, purchase_id, customer_id, product_id, department, amount                                          │
+│ Filters:                                                                                                                      │
+│ ((purchase_date >= '2025-03-01'::DATE) AND (purchase_date < '2025-03-08'::DATE)) AND optional: Dynamic Filter (purchase_date) │
+│ Row Groups Scanned: 9 / 9                                                                                                     │
+│ 7,296 rows                                                                                                             10.0ms │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+┌─────────────┬─────────────┬────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │ department │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │  varchar   │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼────────────┼───────────────┼───────────────┤
+│         627 │       42188 │       1768 │ Baby       │        399.36 │ 2025-03-01    │
+│         837 │       45739 │       4715 │ Computers  │        382.01 │ 2025-03-01    │
+│        1294 │       16917 │       2281 │ Health     │        310.25 │ 2025-03-01    │
+│        1454 │       40410 │       4358 │ Baby       │        293.68 │ 2025-03-01    │
+│        2376 │       20528 │       3395 │ Games      │         53.63 │ 2025-03-01    │
+│        3695 │       29128 │       3811 │ Garden     │        159.27 │ 2025-03-01    │
+│        5125 │       40521 │       4255 │ Baby       │         27.85 │ 2025-03-01    │
+│        5687 │       24930 │       2623 │ Outdoors   │        250.89 │ 2025-03-01    │
+│        6795 │       23043 │       4255 │ Beauty     │         27.85 │ 2025-03-01    │
+│        6883 │       18772 │        127 │ Outdoors   │        232.54 │ 2025-03-01    │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│       81962 │        1760 │       2853 │ Automotive │        376.01 │ 2025-03-01    │
+│       83115 │       26980 │       3963 │ Grocery    │        202.55 │ 2025-03-01    │
+│       85631 │       44213 │       3723 │ Outdoors   │        386.69 │ 2025-03-01    │
+│       85679 │       10285 │        636 │ Games      │         29.51 │ 2025-03-01    │
+│       86419 │       42065 │       4179 │ Baby       │        332.61 │ 2025-03-01    │
+│       87119 │        4065 │        754 │ Tools      │        217.23 │ 2025-03-01    │
+│       90497 │       21057 │        802 │ Books      │        128.37 │ 2025-03-01    │
+│       90785 │       23423 │       2495 │ Beauty     │        275.37 │ 2025-03-01    │
+│       91285 │         795 │       2623 │ Kids       │        250.89 │ 2025-03-01    │
+│       93117 │       33940 │       1128 │ Kids       │        239.39 │ 2025-03-01    │
+└─────────────┴─────────────┴────────────┴────────────┴───────────────┴───────────────┘
+  100 rows (20 shown)                                                       6 columns
+
+100 rows in 3.01 ms (median of 5)
+
+$ echo '== Q03 on sorted_1m'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q03.sql start=2025-03-01 end=2025-03-08 --db /Users/harikav/5303_data/scratch/sorted_1m.duckdb --analyze; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q03.sql start=2025-03-01 end=2025-03-08 --db /Users/harikav/5303_data/scratch/sorted_1m.duckdb --runs 5
+== Q03 on sorted_1m
+╭─ Summary ───────────╮
+│ Total Time: 0.0043s │
+│ Data Read:   1.3 MB │
+╰─────────────────────╯
+╭─ Top N ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Top: 100                                                                                                                      │
+│ Order By: purchase_date ASC, purchase_id ASC                                                                                  │
+│ 100 rows                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────┒┎──────────────────────────────────────────────────────────────╯
+╭─ Projection ──────────────────────────────────────────────────┚┖──────────────────────────────────────────────────────────────╮
+│ Projections: purchase_id, customer_id, product_id, department, amount, purchase_date                                          │
+│ 7,296 rows                                                                                                                0µs │
+╰───────────────────────────────────────────────────────────────┒┎──────────────────────────────────────────────────────────────╯
+╭─ Table Scan ──────────────────────────────────────────────────┚┖──────────────────────────────────────────────────────────────╮
+│ Table: sorted_1m.main.purchases                                                                                               │
+│ Type: Sequential Scan                                                                                                         │
+│ Projections: purchase_date, purchase_id, customer_id, product_id, department, amount                                          │
+│ Filters:                                                                                                                      │
+│ ((purchase_date >= '2025-03-01'::DATE) AND (purchase_date < '2025-03-08'::DATE)) AND optional: Dynamic Filter (purchase_date) │
+│ Row Groups Scanned: 1 / 9                                                                                                     │
+│ 7,296 rows                                                                                                                0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+┌─────────────┬─────────────┬────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │ department │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │  varchar   │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼────────────┼───────────────┼───────────────┤
+│         627 │       42188 │       1768 │ Baby       │        399.36 │ 2025-03-01    │
+│         837 │       45739 │       4715 │ Computers  │        382.01 │ 2025-03-01    │
+│        1294 │       16917 │       2281 │ Health     │        310.25 │ 2025-03-01    │
+│        1454 │       40410 │       4358 │ Baby       │        293.68 │ 2025-03-01    │
+│        2376 │       20528 │       3395 │ Games      │         53.63 │ 2025-03-01    │
+│        3695 │       29128 │       3811 │ Garden     │        159.27 │ 2025-03-01    │
+│        5125 │       40521 │       4255 │ Baby       │         27.85 │ 2025-03-01    │
+│        5687 │       24930 │       2623 │ Outdoors   │        250.89 │ 2025-03-01    │
+│        6795 │       23043 │       4255 │ Beauty     │         27.85 │ 2025-03-01    │
+│        6883 │       18772 │        127 │ Outdoors   │        232.54 │ 2025-03-01    │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│          ·  │          ·  │         ·  │    ·       │           ·   │     ·         │
+│       81962 │        1760 │       2853 │ Automotive │        376.01 │ 2025-03-01    │
+│       83115 │       26980 │       3963 │ Grocery    │        202.55 │ 2025-03-01    │
+│       85631 │       44213 │       3723 │ Outdoors   │        386.69 │ 2025-03-01    │
+│       85679 │       10285 │        636 │ Games      │         29.51 │ 2025-03-01    │
+│       86419 │       42065 │       4179 │ Baby       │        332.61 │ 2025-03-01    │
+│       87119 │        4065 │        754 │ Tools      │        217.23 │ 2025-03-01    │
+│       90497 │       21057 │        802 │ Books      │        128.37 │ 2025-03-01    │
+│       90785 │       23423 │       2495 │ Beauty     │        275.37 │ 2025-03-01    │
+│       91285 │         795 │       2623 │ Kids       │        250.89 │ 2025-03-01    │
+│       93117 │       33940 │       1128 │ Kids       │        239.39 │ 2025-03-01    │
+└─────────────┴─────────────┴────────────┴────────────┴───────────────┴───────────────┘
+  100 rows (20 shown)                                                       6 columns
+
+100 rows in 1.20 ms (median of 5)
+

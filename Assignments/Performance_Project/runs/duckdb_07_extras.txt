@@ -1,0 +1,408 @@
+$ echo '== Q01 EXPLAIN vs EXPLAIN ANALYZE (idx_1m)'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q01.sql customer_id=42 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --explain; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q01.sql customer_id=42 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --analyze
+== Q01 EXPLAIN vs EXPLAIN ANALYZE (idx_1m)
+╭─ Projection ──────────────────╮
+│ Projections: customer_id,     │
+│              first_name,      │
+│              last_name,       │
+│              email, zipcode,  │
+│              state_code       │
+│ ~1 row                        │
+╰───────────────┬───────────────╯
+╭─ Hash Join ───┴───────────────╮
+│ Join Type: INNER              │
+│ Conditions: zipcode = zipcode │
+│ ~1 row                        │
+╰───────────────┬───────────────╯
+                ├──────────────────────────────────╮
+╭─ Seq Scan ────┴───────────────╮  ╭─ Seq Scan ────┴──────────────╮
+│ Table: idx_1m.main.zipcodes   │  │ Table: idx_1m.main.customers │
+│ Type: Sequential Scan         │  │ Type: Sequential Scan        │
+│ Projections: zipcode,         │  │ Projections: zipcode,        │
+│              state_code       │  │              customer_id,    │
+│ ~700 rows                     │  │              first_name,     │
+╰───────────────────────────────╯  │              last_name,      │
+                                   │              email           │
+                                   │ Filters: customer_id = 42    │
+                                   │ ~1 row                       │
+                                   ╰──────────────────────────────╯
+
+╭─ Summary ───────────╮
+│ Total Time: 0.0045s │
+╰─────────────────────╯
+╭─ Projection ───────────────────────╮
+│ Projections: customer_id,          │
+│              first_name,           │
+│              last_name, email,     │
+│              zipcode, state_code   │
+│ 1 row                          0µs │
+╰──────────────────┒┎────────────────╯
+╭─ Hash Join ──────┚┖────────────────╮
+│ Join Type: INNER                   │
+│ Conditions: zipcode = zipcode      │
+│ 1 row                          0µs │
+╰──────────────────┰┰────────────────╯
+                   ┃┠───────────────────────────────────┰┒
+╭─ Table Scan ─────┚┖────────────────╮  ╭─ Table Scan ──┚┖─────────────╮
+│ Table: idx_1m.main.zipcodes        │  │ Table: idx_1m.main.customers │
+│ Type: Index Scan                   │  │ Type: Index Scan             │
+│ Projections: zipcode, state_code   │  │ Projections: zipcode,        │
+│ Dynamic Filters: zipcode = '95555' │  │              customer_id,    │
+│ Row Groups Scanned: 0 / 1          │  │              first_name,     │
+│ 1 row                          0µs │  │              last_name,      │
+╰────────────────────────────────────╯  │              email           │
+                                        │ Filters: customer_id = 42    │
+                                        │ Row Groups Scanned: 0 / 1    │
+                                        │ 1 row                    0µs │
+                                        ╰──────────────────────────────╯
+
+
+$ echo '== Q04 EXPLAIN vs EXPLAIN ANALYZE (idx_1m)'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q04.sql customer_id=42 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --explain; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q04.sql customer_id=42 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --analyze
+== Q04 EXPLAIN vs EXPLAIN ANALYZE (idx_1m)
+╭─ Top N ─────────────────────────────╮
+│ Top: 100                            │
+│ Order By: purchase_date DESC,       │
+│           purchase_id DESC          │
+│ ~28 rows                            │
+╰──────────────────┬──────────────────╯
+╭─ Projection ─────┴──────────────────╮
+│ Projections: purchase_id,           │
+│              purchase_date,         │
+│              product_name,          │
+│              department, amount     │
+│ ~28 rows                            │
+╰──────────────────┬──────────────────╯
+╭─ Hash Join ──────┴──────────────────╮
+│ Join Type: INNER                    │
+│ Conditions: product_id = product_id │
+│ ~28 rows                            │
+╰──────────────────┬──────────────────╯
+                   ├───────────────────────────────────────────╮
+╭─ Seq Scan ───────┴──────────────────╮  ╭─ Seq Scan ──────────┴─────────────────────╮
+│ Table: idx_1m.main.products         │  │ Table: idx_1m.main.purchases              │
+│ Type: Sequential Scan               │  │ Type: Sequential Scan                     │
+│ Projections: product_id,            │  │ Projections: product_id, purchase_id,     │
+│              product_name           │  │              purchase_date, department,   │
+│ ~5,000 rows                         │  │              amount                       │
+╰─────────────────────────────────────╯  │ Filters:                                  │
+                                         │ customer_id = 42,                         │
+                                         │ optional: Dynamic Filter (purchase_date)  │
+                                         │ ~28 rows                                  │
+                                         ╰───────────────────────────────────────────╯
+
+╭─ Summary ───────────╮
+│ Total Time: 0.0127s │
+│ Data Read:   7.8 MB │
+╰─────────────────────╯
+╭─ Top N ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Top: 100                                                                                                                                                                     │
+│ Order By: purchase_date DESC, purchase_id DESC                                                                                                                               │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Projection ──────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮
+│ Projections: purchase_id, purchase_date, product_name, department, amount                                                                                                    │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Hash Join ───────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮
+│ Join Type: INNER                                                                                                                                                             │
+│ Conditions: product_id = product_id                                                                                                                                          │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┰┰─────────────────────────────────────────────────────────────────────────────────────╯
+                                                                                        ┃┠──────────────────────────────────────────────────────────────────────────────────────────────────────────────┰┒
+╭─ Table Scan ──────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮  ╭─ Table Scan ────────┚┖────────────────────╮
+│ Table: idx_1m.main.products                                                                                                                                                  │  │ Table: idx_1m.main.purchases              │
+│ Type: Index Scan                                                                                                                                                             │  │ Type: Sequential Scan                     │
+│ Projections: product_id, product_name                                                                                                                                        │  │ Projections: product_id, purchase_id,     │
+│ Dynamic Filters:                                                                                                                                                             │  │              purchase_date, department,   │
+│ optional: (product_id IN (80, 127, 191, 211, 940, 1209, 1251, 1393, 2544, 3492, 3590, 3595, 3622, 4016, 4412, 4476, 4490, 4770)) AND optional: product_id IN PRF(product_id) │  │              amount                       │
+│ Row Groups Scanned: 0 / 1                                                                                                                                                    │  │ Filters:                                  │
+│ 18 rows                                                                                                                                                                  0µs │  │ customer_id = 42,                         │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ optional: Dynamic Filter (purchase_date)  │
+                                                                                                                                                                                  │ Row Groups Scanned: 9 / 9                 │
+                                                                                                                                                                                  │ 20 rows                            60.0ms │
+                                                                                                                                                                                  ╰───────────────────────────────────────────╯
+
+
+$ echo '== Q04 ANALYZE (noidx_1m)'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q04.sql customer_id=42 --db /Users/harikav/5303_data/duckdb/noidx_1m.duckdb --analyze
+== Q04 ANALYZE (noidx_1m)
+╭─ Summary ───────────╮
+│ Total Time: 0.0055s │
+│ Data Read:   8.1 MB │
+╰─────────────────────╯
+╭─ Top N ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Top: 100                                                                                                                                                                     │
+│ Order By: purchase_date DESC, purchase_id DESC                                                                                                                               │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Projection ──────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮
+│ Projections: purchase_id, purchase_date, product_name, department, amount                                                                                                    │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┒┎─────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Hash Join ───────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮
+│ Join Type: INNER                                                                                                                                                             │
+│ Conditions: product_id = product_id                                                                                                                                          │
+│ 20 rows                                                                                                                                                                  0µs │
+╰───────────────────────────────────────────────────────────────────────────────────────┰┰─────────────────────────────────────────────────────────────────────────────────────╯
+                                                                                        ┃┠──────────────────────────────────────────────────────────────────────────────────────────────────────────────┰┒
+╭─ Table Scan ──────────────────────────────────────────────────────────────────────────┚┖─────────────────────────────────────────────────────────────────────────────────────╮  ╭─ Table Scan ────────┚┖────────────────────╮
+│ Table: noidx_1m.main.products                                                                                                                                                │  │ Table: noidx_1m.main.purchases            │
+│ Type: Sequential Scan                                                                                                                                                        │  │ Type: Sequential Scan                     │
+│ Projections: product_id, product_name                                                                                                                                        │  │ Projections: product_id, purchase_id,     │
+│ Dynamic Filters:                                                                                                                                                             │  │              purchase_date, department,   │
+│ optional: (product_id IN (80, 127, 191, 211, 940, 1209, 1251, 1393, 2544, 3492, 3590, 3595, 3622, 4016, 4412, 4476, 4490, 4770)) AND optional: product_id IN PRF(product_id) │  │              amount                       │
+│ Row Groups Scanned: 1 / 1                                                                                                                                                    │  │ Filters:                                  │
+│ 18 rows                                                                                                                                                                  0µs │  │ customer_id = 42,                         │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯  │ optional: Dynamic Filter (purchase_date)  │
+                                                                                                                                                                                  │ Row Groups Scanned: 9 / 9                 │
+                                                                                                                                                                                  │ 20 rows                            10.0ms │
+                                                                                                                                                                                  ╰───────────────────────────────────────────╯
+
+
+$ echo '== Q05 ANALYZE idx_1m vs noidx_1m'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q05.sql department=Games --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --analyze; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q05.sql department=Games --db /Users/harikav/5303_data/duckdb/noidx_1m.duckdb --analyze
+== Q05 ANALYZE idx_1m vs noidx_1m
+╭─ Summary ───────────╮
+│ Total Time: 0.0061s │
+╰─────────────────────╯
+╭─ Ungrouped Aggregate ─────────╮
+│ Aggregates: count_star()      │
+│ 1 row                     0µs │
+╰───────────────┒┎──────────────╯
+╭─ Table Scan ──┚┖──────────────╮
+│ Table: idx_1m.main.purchases  │
+│ Type: Sequential Scan         │
+│ Filters: department = 'Games' │
+│ Row Groups Scanned: 9 / 9     │
+│ 45,799 rows            10.0ms │
+╰───────────────────────────────╯
+
+╭─ Summary ───────────╮
+│ Total Time: 0.0040s │
+╰─────────────────────╯
+╭─ Ungrouped Aggregate ──────────╮
+│ Aggregates: count_star()       │
+│ 1 row                      0µs │
+╰────────────────┒┎──────────────╯
+╭─ Table Scan ───┚┖──────────────╮
+│ Table: noidx_1m.main.purchases │
+│ Type: Sequential Scan          │
+│ Filters: department = 'Games'  │
+│ Row Groups Scanned: 9 / 9      │
+│ 45,799 rows             10.0ms │
+╰────────────────────────────────╯
+
+
+$ echo '== Q09: all threads vs 1 thread (idx_1m)'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q09.sql --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --runs 5; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q09.sql --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --runs 5 --threads 1
+== Q09: all threads vs 1 thread (idx_1m)
+┌────────────┬───────────────┬───────────────┐
+│ state_code │ num_purchases │    revenue    │
+│  varchar   │     int64     │ decimal(38,2) │
+├────────────┼───────────────┼───────────────┤
+│ WI         │         45895 │    8901484.48 │
+│ MT         │         35449 │    6825205.83 │
+│ SC         │         31926 │    6172312.56 │
+│ SD         │         29324 │    5697540.49 │
+│ MA         │         28913 │    5605490.17 │
+│ RI         │         28847 │    5577036.88 │
+│ AK         │         28179 │    5429728.29 │
+│ NE         │         27060 │    5243751.20 │
+│ OK         │         24344 │    4734742.02 │
+│ ME         │         22946 │    4472471.86 │
+│ ·          │           ·   │         ·     │
+│ ·          │           ·   │         ·     │
+│ ·          │           ·   │         ·     │
+│ WY         │         13939 │    2687777.21 │
+│ UT         │         13562 │    2651033.25 │
+│ IA         │         13736 │    2649235.47 │
+│ IL         │         13390 │    2574233.47 │
+│ NH         │         13175 │    2544116.33 │
+│ NJ         │         12892 │    2504858.77 │
+│ WA         │         12583 │    2454438.50 │
+│ DE         │         12497 │    2419222.37 │
+│ ND         │         10740 │    2091848.03 │
+│ FL         │          7729 │    1509533.31 │
+└────────────┴───────────────┴───────────────┘
+  51 rows (20 shown)               3 columns
+
+51 rows in 7.78 ms (median of 5)
+┌────────────┬───────────────┬───────────────┐
+│ state_code │ num_purchases │    revenue    │
+│  varchar   │     int64     │ decimal(38,2) │
+├────────────┼───────────────┼───────────────┤
+│ WI         │         45895 │    8901484.48 │
+│ MT         │         35449 │    6825205.83 │
+│ SC         │         31926 │    6172312.56 │
+│ SD         │         29324 │    5697540.49 │
+│ MA         │         28913 │    5605490.17 │
+│ RI         │         28847 │    5577036.88 │
+│ AK         │         28179 │    5429728.29 │
+│ NE         │         27060 │    5243751.20 │
+│ OK         │         24344 │    4734742.02 │
+│ ME         │         22946 │    4472471.86 │
+│ ·          │           ·   │         ·     │
+│ ·          │           ·   │         ·     │
+│ ·          │           ·   │         ·     │
+│ WY         │         13939 │    2687777.21 │
+│ UT         │         13562 │    2651033.25 │
+│ IA         │         13736 │    2649235.47 │
+│ IL         │         13390 │    2574233.47 │
+│ NH         │         13175 │    2544116.33 │
+│ NJ         │         12892 │    2504858.77 │
+│ WA         │         12583 │    2454438.50 │
+│ DE         │         12497 │    2419222.37 │
+│ ND         │         10740 │    2091848.03 │
+│ FL         │          7729 │    1509533.31 │
+└────────────┴───────────────┴───────────────┘
+  51 rows (20 shown)               3 columns
+
+51 rows in 18.79 ms (median of 5)
+
+$ echo '== Q07: all threads vs 1 thread (idx_1m)'; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q07.sql start=2026-06-02 end=2026-09-01 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --runs 5; python /Users/harikav/fg/engines/02_duckdb/06_queries/run_query.py /Users/harikav/fg/engines/02_duckdb/06_queries/q07.sql start=2026-06-02 end=2026-09-01 --db /Users/harikav/5303_data/duckdb/idx_1m.duckdb --runs 5 --threads 1
+== Q07: all threads vs 1 thread (idx_1m)
+┌─────────────┬───────────────┬───────┐
+│ customer_id │     total     │ rank  │
+│    int32    │ decimal(38,2) │ int64 │
+├─────────────┼───────────────┼───────┤
+│       20912 │     511615.50 │     1 │
+│       45070 │     131993.62 │     2 │
+│       19013 │      90495.26 │     3 │
+│         979 │      77381.03 │     4 │
+│       40146 │      58903.75 │     5 │
+│       20885 │      58076.76 │     6 │
+│       12536 │      49498.16 │     7 │
+│       24404 │      48229.75 │     8 │
+│       33776 │      42577.27 │     9 │
+│       41692 │      35970.87 │    10 │
+│       35359 │      32295.90 │    11 │
+│        5781 │      31667.47 │    12 │
+│       38282 │      31418.26 │    13 │
+│        3254 │      30239.28 │    14 │
+│       15850 │      28574.70 │    15 │
+│        1970 │      27083.74 │    16 │
+│       16031 │      26369.67 │    17 │
+│       11901 │      26215.93 │    18 │
+│       32038 │      25923.17 │    19 │
+│       37341 │      25028.94 │    20 │
+└─────────────┴───────────────┴───────┘
+  20 rows                   3 columns
+
+20 rows in 6.52 ms (median of 5)
+┌─────────────┬───────────────┬───────┐
+│ customer_id │     total     │ rank  │
+│    int32    │ decimal(38,2) │ int64 │
+├─────────────┼───────────────┼───────┤
+│       20912 │     511615.50 │     1 │
+│       45070 │     131993.62 │     2 │
+│       19013 │      90495.26 │     3 │
+│         979 │      77381.03 │     4 │
+│       40146 │      58903.75 │     5 │
+│       20885 │      58076.76 │     6 │
+│       12536 │      49498.16 │     7 │
+│       24404 │      48229.75 │     8 │
+│       33776 │      42577.27 │     9 │
+│       41692 │      35970.87 │    10 │
+│       35359 │      32295.90 │    11 │
+│        5781 │      31667.47 │    12 │
+│       38282 │      31418.26 │    13 │
+│        3254 │      30239.28 │    14 │
+│       15850 │      28574.70 │    15 │
+│        1970 │      27083.74 │    16 │
+│       16031 │      26369.67 │    17 │
+│       11901 │      26215.93 │    18 │
+│       32038 │      25923.17 │    19 │
+│       37341 │      25028.94 │    20 │
+└─────────────┴───────────────┴───────┘
+  20 rows                   3 columns
+
+20 rows in 13.32 ms (median of 5)
+
+$ echo '== CPU cores'; getconf _NPROCESSORS_ONLN
+== CPU cores
+8
+
+$ echo '== Q03: how dates spread across row groups (noidx_1m)'; duckdb -readonly /Users/harikav/5303_data/duckdb/noidx_1m.duckdb "SELECT rowid // 122880 AS row_group, min(purchase_date) AS first_date, max(purchase_date) AS last_date, count(*) AS rows FROM purchases GROUP BY 1 ORDER BY 1"
+== Q03: how dates spread across row groups (noidx_1m)
+┌───────────┬────────────┬────────────┬────────┐
+│ row_group │ first_date │ last_date  │  rows  │
+│   int64   │    date    │    date    │ int64  │
+├───────────┼────────────┼────────────┼────────┤
+│         0 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         1 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         2 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         3 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         4 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         5 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         6 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         7 │ 2024-01-01 │ 2026-08-31 │ 122880 │
+│         8 │ 2024-01-01 │ 2026-08-31 │  16960 │
+└───────────┴────────────┴────────────┴────────┘
+
+$ echo '== Q12 sampling (idx_1m)'; duckdb -readonly /Users/harikav/5303_data/duckdb/idx_1m.duckdb -c '.timer on' -c "$(grep -v '^--' /Users/harikav/fg/engines/02_duckdb/06_queries/q12.sql)" -c "$(grep -v '^--' /Users/harikav/fg/engines/02_duckdb/06_queries/q12.sql)" -c 'SELECT purchase_id, customer_id, product_id, amount, purchase_date FROM purchases USING SAMPLE 10 ROWS;' -c 'SELECT purchase_id, customer_id, product_id, amount, purchase_date FROM purchases USING SAMPLE 10 ROWS;'
+== Q12 sampling (idx_1m)
+┌─────────────┬─────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼───────────────┼───────────────┤
+│      910004 │       22620 │       2367 │        133.12 │ 2024-07-09    │
+│      793883 │        3918 │       4255 │         27.85 │ 2026-04-06    │
+│      877422 │       20912 │       4180 │        355.90 │ 2025-11-04    │
+│      380751 │       41465 │        549 │        320.53 │ 2025-07-25    │
+│      661965 │       29757 │       4352 │        217.71 │ 2025-10-20    │
+│      726446 │       14884 │        606 │        167.89 │ 2026-08-29    │
+│      455732 │       27053 │       4948 │        333.87 │ 2026-04-23    │
+│      101026 │       29745 │       2893 │        327.78 │ 2024-08-07    │
+│      785848 │       40146 │       1967 │        244.88 │ 2026-08-25    │
+│      229007 │        1212 │       2758 │        342.92 │ 2025-11-06    │
+└─────────────┴─────────────┴────────────┴───────────────┴───────────────┘
+  10 rows                                                      5 columns
+Run Time (s): real 0.009 user 0.027228 sys 0.004837
+┌─────────────┬─────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼───────────────┼───────────────┤
+│        9504 │       40908 │       4559 │        215.99 │ 2024-12-18    │
+│      413373 │       14111 │       4476 │        327.83 │ 2026-08-15    │
+│      887352 │       35856 │        435 │         55.93 │ 2025-09-26    │
+│      227399 │       20616 │       1875 │        153.73 │ 2025-06-09    │
+│      824361 │        5042 │       3165 │         91.15 │ 2024-12-27    │
+│      462678 │        8035 │       3197 │          0.88 │ 2024-12-08    │
+│      417799 │        2470 │       3112 │        124.90 │ 2025-09-22    │
+│      205102 │        8789 │       3030 │         73.02 │ 2024-08-14    │
+│      146532 │       12536 │       3832 │        286.78 │ 2025-08-28    │
+│      444229 │       24665 │        592 │        334.11 │ 2024-09-15    │
+└─────────────┴─────────────┴────────────┴───────────────┴───────────────┘
+  10 rows                                                      5 columns
+Run Time (s): real 0.005 user 0.025330 sys 0.000579
+┌─────────────┬─────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼───────────────┼───────────────┤
+│         894 │         163 │       3712 │        385.62 │ 2025-03-04    │
+│      738454 │       49519 │       1754 │        366.82 │ 2025-02-23    │
+│      738765 │       42883 │        263 │        362.28 │ 2025-08-22    │
+│      739819 │       49129 │       2209 │        277.18 │ 2025-05-07    │
+│      746488 │       43952 │       1912 │        108.21 │ 2025-11-19    │
+│      754778 │       20578 │       4939 │        237.64 │ 2024-10-19    │
+│      759459 │        9742 │       1874 │        280.39 │ 2024-09-18    │
+│      761964 │       37599 │       2281 │        310.25 │ 2026-05-02    │
+│      764798 │       31892 │       4360 │        383.86 │ 2025-01-28    │
+│      767541 │       20957 │       1079 │        274.09 │ 2024-04-15    │
+└─────────────┴─────────────┴────────────┴───────────────┴───────────────┘
+  10 rows                                                      5 columns
+Run Time (s): real 0.003 user 0.004015 sys 0.003702
+┌─────────────┬─────────────┬────────────┬───────────────┬───────────────┐
+│ purchase_id │ customer_id │ product_id │    amount     │ purchase_date │
+│    int32    │    int32    │   int32    │ decimal(10,2) │     date      │
+├─────────────┼─────────────┼────────────┼───────────────┼───────────────┤
+│        1334 │       10702 │       4836 │         70.87 │ 2025-12-22    │
+│        2056 │         185 │       4255 │         27.85 │ 2024-01-01    │
+│        2593 │       14302 │        318 │        368.80 │ 2025-12-12    │
+│        9908 │       18237 │       4255 │         27.85 │ 2025-02-01    │
+│       15666 │       47273 │        703 │         89.34 │ 2024-03-22    │
+│       24282 │       48741 │       4913 │        212.74 │ 2026-08-20    │
+│       25283 │       19561 │       4255 │         27.85 │ 2025-09-24    │
+│       32683 │       49324 │       3653 │        322.04 │ 2025-11-04    │
+│       38657 │        6507 │       4554 │        327.40 │ 2025-03-05    │
+│       39243 │        1850 │       4717 │        363.54 │ 2025-01-05    │
+└─────────────┴─────────────┴────────────┴───────────────┴───────────────┘
+  10 rows                                                      5 columns
+Run Time (s): real 0.002 user 0.003376 sys 0.003850
+

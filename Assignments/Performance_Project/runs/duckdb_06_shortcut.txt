@@ -1,0 +1,97 @@
+$ cat /Users/harikav/5303_data/scratch/q08_anti.sql
+SELECT pr.product_id, pr.product_name
+FROM products pr
+ANTI JOIN (
+    SELECT pu.product_id
+    FROM purchases pu
+    JOIN customers c ON c.customer_id = pu.customer_id
+    JOIN zipcodes  z ON z.zipcode     = c.zipcode
+    WHERE z.state_code = 'TX'
+) tx ON tx.product_id = pr.product_id
+ORDER BY pr.product_id
+LIMIT 100
+
+$ duckdb -readonly /Users/harikav/5303_data/duckdb/idx_1m.duckdb -c "SELECT (SELECT count(*) FROM ( SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; )) AS catalog_rows, (SELECT count(*) FROM (SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 )) AS anti_rows, (SELECT count(*) FROM (( SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; ) EXCEPT (SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 ))) AS only_in_catalog, (SELECT count(*) FROM ((SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 ) EXCEPT ( SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; ))) AS only_in_anti"
+Parser Error: syntax error at or near ";"
+
+LINE 1: ...    AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; )) AS catalog_rows, (SELECT count(*) FROM (SELECT pr.prod...
+                                                                          ^
+hint: -agent renders errors as JSON and results compactly for AI coding agents (duckdb -help lists all options)
+
+$ duckdb -readonly /Users/harikav/5303_data/duckdb/idx_1m.duckdb -c '.timer on' -c " SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; " -c " SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; " -c "SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 " -c "SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 " | grep 'Run Time'
+Run Time (s): real 0.013 user 0.017541 sys 0.005380
+Run Time (s): real 0.005 user 0.013103 sys 0.000741
+Run Time (s): real 0.005 user 0.012237 sys 0.000543
+Run Time (s): real 0.005 user 0.012339 sys 0.000459
+
+$ duckdb -readonly /Users/harikav/5303_data/duckdb/idx_1m.duckdb -c "EXPLAIN  SELECT pr.product_id, pr.product_name FROM products pr WHERE NOT EXISTS (     SELECT 1     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE pu.product_id = pr.product_id       AND z.state_code  = 'TX' ) ORDER BY pr.product_id LIMIT 100; " -c "EXPLAIN SELECT pr.product_id, pr.product_name FROM products pr ANTI JOIN (     SELECT pu.product_id     FROM purchases pu     JOIN customers c ON c.customer_id = pu.customer_id     JOIN zipcodes  z ON z.zipcode     = c.zipcode     WHERE z.state_code = 'TX' ) tx ON tx.product_id = pr.product_id ORDER BY pr.product_id LIMIT 100 "
+╭─ Top N ────────────────────────────────────╮
+│ Top: 100                                   │
+│ Order By: product_id ASC                   │
+│ ~100 rows                                  │
+╰──────────────────────┬─────────────────────╯
+╭─ Hash Join ──────────┴─────────────────────╮
+│ Join Type: RIGHT_ANTI                      │
+│ Conditions:                                │
+│ product_id IS NOT DISTINCT FROM product_id │
+│ ~1,000 rows                                │
+╰──────────────────────┬─────────────────────╯
+                       ├───────────────────────────────────────╮
+╭─ Projection ─────────┴─────────────────────╮  ╭─ Seq Scan ───┴──────────────╮
+│ Projections: product_id                    │  │ Table: idx_1m.main.products │
+│ ~17,142 rows                               │  │ Type: Sequential Scan       │
+╰──────────────────────┬─────────────────────╯  │ Projections: product_id,    │
+╭─ Hash Join ──────────┴─────────────────────╮  │              product_name   │
+│ Join Type: INNER                           │  │ ~5,000 rows                 │
+│ Conditions: customer_id = customer_id      │  ╰─────────────────────────────╯
+│ ~17,142 rows                               │
+╰──────────────────────┬─────────────────────╯
+                       ├────────────────────────────────────────╮
+╭─ Seq Scan ───────────┴─────────────────────╮  ╭─ Hash Join ───┴───────────────╮
+│ Table: idx_1m.main.purchases               │  │ Join Type: INNER              │
+│ Type: Sequential Scan                      │  │ Conditions: zipcode = zipcode │
+│ Projections: customer_id, product_id       │  │ ~857 rows                     │
+│ ~1,000,000 rows                            │  ╰───────────────┬───────────────╯
+╰────────────────────────────────────────────╯                  ├─────────────────────────────────╮
+                                                ╭─ Seq Scan ────┴───────────────╮  ╭─ Seq Scan ───┴──────────────╮
+                                                │ Table: idx_1m.main.customers  │  │ Table: idx_1m.main.zipcodes │
+                                                │ Type: Sequential Scan         │  │ Type: Sequential Scan       │
+                                                │ Projections: customer_id,     │  │ Projections: zipcode        │
+                                                │              zipcode          │  │ Filters: state_code = 'TX'  │
+                                                │ ~50,000 rows                  │  │ ~12 rows                    │
+                                                ╰───────────────────────────────╯  ╰─────────────────────────────╯
+╭─ Top N ───────────────────────────────╮
+│ Top: 100                              │
+│ Order By: product_id ASC              │
+│ ~100 rows                             │
+╰───────────────────┬───────────────────╯
+╭─ Hash Join ───────┴───────────────────╮
+│ Join Type: RIGHT_ANTI                 │
+│ Conditions: product_id = product_id   │
+│ ~1,000 rows                           │
+╰───────────────────┬───────────────────╯
+                    ├─────────────────────────────────────╮
+╭─ Projection ──────┴───────────────────╮  ╭─ Seq Scan ───┴──────────────╮
+│ Projections: product_id               │  │ Table: idx_1m.main.products │
+│ ~17,142 rows                          │  │ Type: Sequential Scan       │
+╰───────────────────┬───────────────────╯  │ Projections: product_id,    │
+╭─ Hash Join ───────┴───────────────────╮  │              product_name   │
+│ Join Type: INNER                      │  │ ~5,000 rows                 │
+│ Conditions: customer_id = customer_id │  ╰─────────────────────────────╯
+│ ~17,142 rows                          │
+╰───────────────────┬───────────────────╯
+                    ├──────────────────────────────────────╮
+╭─ Seq Scan ────────┴───────────────────╮  ╭─ Hash Join ───┴───────────────╮
+│ Table: idx_1m.main.purchases          │  │ Join Type: INNER              │
+│ Type: Sequential Scan                 │  │ Conditions: zipcode = zipcode │
+│ Projections: customer_id, product_id  │  │ ~857 rows                     │
+│ ~1,000,000 rows                       │  ╰───────────────┬───────────────╯
+╰───────────────────────────────────────╯                  ├─────────────────────────────────╮
+                                           ╭─ Seq Scan ────┴───────────────╮  ╭─ Seq Scan ───┴──────────────╮
+                                           │ Table: idx_1m.main.customers  │  │ Table: idx_1m.main.zipcodes │
+                                           │ Type: Sequential Scan         │  │ Type: Sequential Scan       │
+                                           │ Projections: customer_id,     │  │ Projections: zipcode        │
+                                           │              zipcode          │  │ Filters: state_code = 'TX'  │
+                                           │ ~50,000 rows                  │  │ ~12 rows                    │
+                                           ╰───────────────────────────────╯  ╰─────────────────────────────╯
+

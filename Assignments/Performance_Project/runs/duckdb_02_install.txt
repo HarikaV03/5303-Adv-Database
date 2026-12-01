@@ -1,0 +1,14 @@
+$ duckdb --version
+v2.0.1 (Cyanoptera) 8d78114e90
+
+$ duckdb -c "SELECT 42 AS answer, version() AS duckdb_version"
+┌────────┬────────────────┐
+│ answer │ duckdb_version │
+│ int32  │    varchar     │
+├────────┼────────────────┤
+│     42 │ v2.0.1         │
+└────────┴────────────────┘
+
+$ python3 -c "import duckdb; print(duckdb.sql('SELECT 42 AS answer').fetchall(), duckdb.__version__)"
+[(42,)] 2.0.1
+

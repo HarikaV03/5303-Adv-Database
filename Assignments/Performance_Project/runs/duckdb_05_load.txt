@@ -1,0 +1,89 @@
+$ cd /Users/harikav/fg/engines/02_duckdb/05_load && duckdb store_classroom.duckdb '.read rebuild.sql'
+┌───────────────────────────────────────────────┐
+│ ('staging_raw rows loaded: ' || count_star()) │
+│                    varchar                    │
+├───────────────────────────────────────────────┤
+│ staging_raw rows loaded: 1000                 │
+└───────────────────────────────────────────────┘
+┌─────────────┐
+│ ids_skipped │
+│    int64    │
+├─────────────┤
+│        1000 │
+└─────────────┘
+┌─────────────┬───────┐
+│ table_name  │ rows  │
+│   varchar   │ int64 │
+├─────────────┼───────┤
+│ states      │    47 │
+│ zipcodes    │   774 │
+│ card_types  │    13 │
+│ departments │    22 │
+│ customers   │  1000 │
+│ cards       │  1000 │
+│ products    │   775 │
+│ purchases   │  1000 │
+└─────────────┴───────┘
+┌────────────────────┐
+│        step        │
+│      varchar       │
+├────────────────────┤
+│ == verification == │
+└────────────────────┘
+┌───────────┬───────────────┬──────────┬─────────────┐
+│ purchases │    revenue    │ csv_rows │ csv_revenue │
+│   int64   │ decimal(38,2) │  int64   │   double    │
+├───────────┼───────────────┼──────────┼─────────────┤
+│      1000 │      28275.04 │     1000 │    28275.04 │
+└───────────┴───────────────┴──────────┴─────────────┘
+┌────────────────────────┐
+│          step          │
+│        varchar         │
+├────────────────────────┤
+│ == rebuild complete == │
+└────────────────────────┘
+
+$ cd /Users/harikav/fg/engines/02_duckdb/05_load && duckdb -c "DESCRIBE SELECT * FROM read_csv('../../../datasets/store/classroom/store_flat.csv')"
+[90m┌─────────────────────────┐[00m[90m
+[00m[90m│        [00m[1mDescribe[00m[90m         │[00m[90m
+[00m[90m│                         │[00m[90m
+[00m[90m│ [00mid[90m              [00m[90mbigint[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mfirst_name[90m      [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mlast_name[90m       [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00memail[90m           [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mcc_type[90m         [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mcc_number[90m       [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_dept[90m   [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_amount[90m [00m[90mdouble[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00maddress[90m         [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mzipcode[90m         [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mstate[90m           [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mprod_name[90m       [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_data[90m   [00m[90mdate[00m[90m    [00m[90m│[00m[90m
+[00m[90m└─────────────────────────┘[00m[90m
+[00m
+$ cd /Users/harikav/fg && time python3 engines/02_duckdb/05_load/build_duckdb.py
+idx_10k.duckdb           10,000 purchases     11.0 MB    0.3 s
+noidx_10k.duckdb         10,000 purchases      2.6 MB    0.1 s
+idx_100k.duckdb         100,000 purchases     35.7 MB    0.9 s
+noidx_100k.duckdb       100,000 purchases      3.7 MB    0.2 s
+idx_1m.duckdb         1,000,000 purchases    288.6 MB    5.3 s
+noidx_1m.duckdb       1,000,000 purchases     14.2 MB    0.7 s
+
+wrote to /Users/harikav/5303_data/duckdb
+
+real	0m7.572s
+user	0m11.270s
+sys	0m0.770s
+
+$ ls -lh $DUCKDB_DIR
+total 791344
+-rw-r--r--@ 1 harikav  staff    34M Nov 30 17:00 idx_100k.duckdb
+-rw-r--r--@ 1 harikav  staff    11M Nov 30 17:00 idx_10k.duckdb
+-rw-r--r--@ 1 harikav  staff   275M Nov 30 17:00 idx_1m.duckdb
+-rw-r--r--@ 1 harikav  staff   3.5M Nov 30 17:00 noidx_100k.duckdb
+-rw-r--r--@ 1 harikav  staff   2.5M Nov 30 17:00 noidx_10k.duckdb
+-rw-r--r--@ 1 harikav  staff    14M Nov 30 17:00 noidx_1m.duckdb
+-rw-r--r--@ 1 harikav  staff    34M Nov 30 16:51 writes.duckdb
+-rw-r--r--@ 1 harikav  staff   299K Nov 30 16:51 writes.duckdb.wal
+

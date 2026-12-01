@@ -1,0 +1,90 @@
+$ echo '======== run A, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 200
+======== run A, n=200
+POST http://127.0.0.1:8001/purchases?db=writes  x200  in 1.23s
+  201: 24
+  503: 176
+  succeeded/sec: 19.5
+  latency ms (all requests): p50 477.4  p95 1,068.9  p99 1,140.4  max 1,164.7
+  latency ms (successes):    p50 314.5  p95 991.8
+  --- 503 ---
+  {"detail":"database error: database is locked"}
+
+$ echo '======== run A, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 500
+======== run A, n=500
+POST http://127.0.0.1:8001/purchases?db=writes  x500  in 5.81s
+  201: 48
+  503: 452
+  succeeded/sec: 8.3
+  latency ms (all requests): p50 3,237.3  p95 5,669.4  p99 5,692.7  max 5,728.4
+  latency ms (successes):    p50 2,853.6  p95 5,654.8
+  --- 503 ---
+  {"detail":"database error: database is locked"}
+
+$ echo '======== run B, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 200
+======== run B, n=200
+POST http://127.0.0.1:8001/purchases?db=writes  x200  in 1.23s
+  201: 200
+  succeeded/sec: 163.1
+  latency ms (all requests): p50 459.4  p95 1,105.6  p99 1,183.2  max 1,202.3
+  latency ms (successes):    p50 460.8  p95 1,105.6
+
+$ echo '======== run B, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 500
+======== run B, n=500
+POST http://127.0.0.1:8001/purchases?db=writes  x500  in 5.77s
+  201: 500
+  succeeded/sec: 86.6
+  latency ms (all requests): p50 3,146.5  p95 5,654.9  p99 5,736.8  max 5,747.4
+  latency ms (successes):    p50 3,156.3  p95 5,654.9
+
+$ echo '======== run E (as B): 20 requests x 25 purchases'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases/fast?db=writes' --n 20 --batch 25
+======== run E (as B): 20 requests x 25 purchases
+POST http://127.0.0.1:8001/purchases/fast?db=writes  x20  in 0.25s
+  201: 20
+  succeeded/sec: 79.0
+  purchases written/sec: 1,975.6  (25 per request)
+  latency ms (all requests): p50 67.0  p95 193.8  p99 230.6  max 230.6
+  latency ms (successes):    p50 78.0  p95 193.8
+
+$ echo '======== run C, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 200
+======== run C, n=200
+POST http://127.0.0.1:8001/purchases?db=writes  x200  in 1.22s
+  201: 28
+  503: 172
+  succeeded/sec: 22.9
+  latency ms (all requests): p50 477.7  p95 1,060.1  p99 1,132.7  max 1,149.9
+  latency ms (successes):    p50 365.9  p95 891.9
+  --- 503 ---
+  {"detail":"database error: database is locked"}
+
+$ echo '======== run C, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 500
+======== run C, n=500
+POST http://127.0.0.1:8001/purchases?db=writes  x500  in 5.69s
+  201: 71
+  503: 429
+  succeeded/sec: 12.5
+  latency ms (all requests): p50 3,175.7  p95 5,569.0  p99 5,585.5  max 5,600.4
+  latency ms (successes):    p50 840.9  p95 5,530.0
+  --- 503 ---
+  {"detail":"database error: database is locked"}
+
+$ echo '======== run D, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 200
+======== run D, n=200
+POST http://127.0.0.1:8001/purchases?db=writes  x200  in 1.17s
+  201: 200
+  succeeded/sec: 170.4
+  latency ms (all requests): p50 406.8  p95 1,050.6  p99 1,111.1  max 1,151.4
+  latency ms (successes):    p50 411.0  p95 1,050.6
+
+$ echo '======== run D, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8001 --method POST --path '/purchases?db=writes' --n 500
+======== run D, n=500
+POST http://127.0.0.1:8001/purchases?db=writes  x500  in 5.70s
+  201: 500
+  succeeded/sec: 87.8
+  latency ms (all requests): p50 3,216.3  p95 5,602.9  p99 5,662.9  max 5,671.0
+  latency ms (successes):    p50 3,216.4  p95 5,602.9
+
+$ echo '======== summary table check'; sqlite3 /Users/harikav/5303_data/sqlite/writes.db 'SELECT COUNT(*) FROM purchases; SELECT SUM(num_purchases) FROM monthly_sales;'
+======== summary table check
+102071
+100000
+

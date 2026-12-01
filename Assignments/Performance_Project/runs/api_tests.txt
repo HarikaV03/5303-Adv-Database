@@ -1,0 +1,27 @@
+$ cd $API && python -m pytest tests -v 2>&1 | tail -25
+tests/test_smoke.py::test_given_routes_answer[/customers/streaks-params3] PASSED [ 31%]
+tests/test_smoke.py::test_given_routes_answer[/stats/leaderboard-params4] PASSED [ 34%]
+tests/test_smoke.py::test_given_routes_answer[/stats/revenue_by_state-params5] PASSED [ 37%]
+tests/test_smoke.py::test_given_routes_answer[/products/top-params6] PASSED [ 40%]
+tests/test_smoke.py::test_given_routes_answer[/purchases/page-params7] PASSED [ 43%]
+tests/test_smoke.py::test_given_routes_answer[/purchases/page/fast-params8] PASSED [ 46%]
+tests/test_smoke.py::test_given_routes_answer[/purchases/sample-params9] PASSED [ 50%]
+tests/test_smoke.py::test_given_routes_answer[/purchases/sample/fast-params10] PASSED [ 53%]
+tests/test_smoke.py::test_given_routes_answer[/stats/revenue_by_month-params11] PASSED [ 56%]
+tests/test_smoke.py::test_given_routes_answer[/stats/revenue_by_month/fast-params12] PASSED [ 59%]
+tests/test_smoke.py::test_given_routes_answer[/reports/cube-params13] PASSED [ 62%]
+tests/test_smoke.py::test_given_routes_answer[/reports/cube/fast-params14] PASSED [ 65%]
+tests/test_smoke.py::test_fast_twin_returns_same_rows[/purchases/page-/purchases/page/fast-params0] PASSED [ 68%]
+tests/test_smoke.py::test_fast_twin_returns_same_rows[/stats/revenue_by_month-/stats/revenue_by_month/fast-params1] PASSED [ 71%]
+tests/test_smoke.py::test_fast_twin_returns_same_rows[/reports/cube-/reports/cube/fast-params2] PASSED [ 75%]
+tests/test_smoke.py::test_q15_fast_writes_a_batch_in_one_request PASSED  [ 78%]
+tests/test_your_routes.py::test_q03_date_range PASSED                    [ 81%]
+tests/test_your_routes.py::test_q03_requires_both_dates PASSED           [ 84%]
+tests/test_your_routes.py::test_q03_rejects_a_non_date PASSED            [ 87%]
+tests/test_your_routes.py::test_q08_dead_products PASSED                 [ 90%]
+tests/test_your_routes.py::test_q08_rejects_a_bad_state PASSED           [ 93%]
+tests/test_your_routes.py::test_q15_insert_returns_201_and_the_row PASSED [ 96%]
+tests/test_your_routes.py::test_q15_rejects_a_bad_body PASSED            [100%]
+
+============================== 32 passed in 0.53s ==============================
+

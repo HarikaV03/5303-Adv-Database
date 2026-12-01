@@ -1,0 +1,109 @@
+query,db,median_ms,rows,plan
+Q01,noidx_10k,0.029,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,noidx_10k,0.056,50,SCAN products
+Q03,noidx_10k,1.003,78,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q04,noidx_10k,1.147,100,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,noidx_10k,0.776,1,SCAN purchases
+Q06,noidx_10k,1.928,10,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SCAN purchases | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,noidx_10k,1.477,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SCAN purchases | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,noidx_10k,15.314,56,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH z USING AUTOMATIC PARTIAL COVERING INDEX (state_code=?) | BLOOM FILTER ON pu (product_id=?) | SEARCH pu USING AUTOMATIC COVERING INDEX (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+Q09,noidx_10k,9.495,51,SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q10,noidx_10k,4.273,10,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q11,noidx_10k,0.234,50,SCAN purchases
+Q11-fast,noidx_10k,0.07,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,noidx_10k,0.976,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,noidx_10k,0.054,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,noidx_10k,4.61,32,SCAN purchases | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,noidx_10k,1.468,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,noidx_10k,6.442,0,CO-ROUTINE cube | SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,noidx_10k,0.323,0,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY
+Q01,idx_10k,0.026,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,idx_10k,0.055,50,SCAN products
+Q03,idx_10k,0.198,78,SEARCH purchases USING INDEX idx_purchases_date (purchase_date>? AND purchase_date<?)
+Q04,idx_10k,0.938,100,SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,idx_10k,0.034,1,SEARCH purchases USING COVERING INDEX idx_purchases_department (department=?)
+Q06,idx_10k,1.73,10,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SEARCH purchases USING INDEX idx_purchases_customer (customer_id=?) | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,idx_10k,0.863,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SEARCH purchases USING COVERING INDEX idx_purchases_date_cust_amount (purchase_date>? AND purchase_date<?) | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,idx_10k,3.76,56,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH pu USING INDEX idx_purchases_product (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q09,idx_10k,1.748,51,SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING COVERING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q10,idx_10k,1.049,10,SCAN pr | SEARCH pu USING COVERING INDEX idx_purchases_prod_amount (product_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q11,idx_10k,0.268,50,SCAN purchases
+Q11-fast,idx_10k,0.073,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,idx_10k,1.034,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,idx_10k,0.053,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,idx_10k,3.403,32,SCAN purchases USING COVERING INDEX idx_purchases_date_cust_amount | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,idx_10k,1.438,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,idx_10k,6.796,0,CO-ROUTINE cube | SEARCH pu USING INDEX idx_purchases_date_cust_amount (purchase_date>? AND purchase_date<?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,idx_10k,0.322,0,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY
+Q01,noidx_100k,0.026,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,noidx_100k,0.056,50,SCAN products
+Q03,noidx_100k,9.021,100,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q04,noidx_100k,7.223,100,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,noidx_100k,7.87,1,SCAN purchases
+Q06,noidx_100k,8.367,2,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SCAN purchases | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,noidx_100k,14.801,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SCAN purchases | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,noidx_100k,137.536,100,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH z USING AUTOMATIC PARTIAL COVERING INDEX (state_code=?) | BLOOM FILTER ON pu (product_id=?) | SEARCH pu USING AUTOMATIC COVERING INDEX (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+Q09,noidx_100k,117.508,51,SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q10,noidx_100k,66.469,10,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q11,noidx_100k,1.92,50,SCAN purchases
+Q11-fast,noidx_100k,0.072,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,noidx_100k,9.46,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,noidx_100k,0.053,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,noidx_100k,58.115,32,SCAN purchases | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,noidx_100k,5.668,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,noidx_100k,79.134,50,CO-ROUTINE cube | SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,noidx_100k,1.511,50,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY
+Q01,idx_100k,0.025,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,idx_100k,0.056,50,SCAN products
+Q03,idx_100k,0.297,100,SEARCH purchases USING INDEX idx_purchases_date (purchase_date>? AND purchase_date<?)
+Q04,idx_100k,4.705,100,SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,idx_100k,0.173,1,SEARCH purchases USING COVERING INDEX idx_purchases_department (department=?)
+Q06,idx_100k,8.627,2,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SEARCH purchases USING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,idx_100k,7.835,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SEARCH purchases USING COVERING INDEX idx_purchases_date_cust_amount (purchase_date>? AND purchase_date<?) | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,idx_100k,11.698,100,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH pu USING INDEX idx_purchases_prod_amount (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q09,idx_100k,13.488,51,SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING COVERING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q10,idx_100k,9.465,10,SCAN pr | SEARCH pu USING COVERING INDEX idx_purchases_prod_amount (product_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q11,idx_100k,1.875,50,SCAN purchases
+Q11-fast,idx_100k,0.074,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,idx_100k,9.362,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,idx_100k,0.054,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,idx_100k,44.459,32,SCAN purchases USING COVERING INDEX idx_purchases_date_cust_amount | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,idx_100k,5.785,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,idx_100k,106.094,50,CO-ROUTINE cube | SEARCH pu USING INDEX idx_purchases_date (purchase_date>? AND purchase_date<?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,idx_100k,1.518,50,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY
+Q01,noidx_1m,0.031,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,noidx_1m,0.058,50,SCAN products
+Q03,noidx_1m,86.551,100,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q04,noidx_1m,67.751,100,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,noidx_1m,78.31,1,SCAN purchases
+Q06,noidx_1m,67.059,1,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SCAN purchases | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,noidx_1m,166.507,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SCAN purchases | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,noidx_1m,2669.911,100,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH z USING AUTOMATIC PARTIAL COVERING INDEX (state_code=?) | BLOOM FILTER ON pu (product_id=?) | SEARCH pu USING AUTOMATIC COVERING INDEX (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+Q09,noidx_1m,1720.606,51,SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q10,noidx_1m,834.148,10,SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q11,noidx_1m,17.465,50,SCAN purchases
+Q11-fast,noidx_1m,0.073,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,noidx_1m,94.628,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,noidx_1m,0.076,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,noidx_1m,677.667,32,SCAN purchases | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,noidx_1m,6.255,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,noidx_1m,1043.127,50,CO-ROUTINE cube | SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,noidx_1m,10.798,50,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY
+Q01,idx_1m,0.034,1,SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q02,idx_1m,0.057,50,SCAN products
+Q03,idx_1m,0.356,100,SEARCH purchases USING INDEX idx_purchases_date (purchase_date>? AND purchase_date<?)
+Q04,idx_1m,34.148,100,SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+Q05,idx_1m,1.723,1,SEARCH purchases USING COVERING INDEX idx_purchases_department (department=?)
+Q06,idx_1m,29.226,1,CO-ROUTINE islands | CO-ROUTINE (subquery-4) | CO-ROUTINE days | SEARCH purchases USING INDEX idx_purchases_customer (customer_id=?) | USE TEMP B-TREE FOR DISTINCT | SCAN days | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN islands | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Q07,idx_1m,89.012,20,CO-ROUTINE (subquery-3) | CO-ROUTINE spend | SEARCH purchases USING COVERING INDEX idx_purchases_date_cust_amount (purchase_date>? AND purchase_date<?) | USE TEMP B-TREE FOR GROUP BY | SCAN spend | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-3) | USE TEMP B-TREE FOR ORDER BY
+Q08,idx_1m,25.471,100,SCAN pr | CORRELATED SCALAR SUBQUERY 1 | SEARCH pu USING INDEX idx_purchases_product (product_id=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?)
+Q09,idx_1m,175.52,51,SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING COVERING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q10,idx_1m,93.615,10,SCAN pr | SEARCH pu USING COVERING INDEX idx_purchases_prod_amount (product_id=?) | USE TEMP B-TREE FOR ORDER BY
+Q11,idx_1m,18.9,50,SCAN purchases
+Q11-fast,idx_1m,0.075,50,SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+Q12,idx_1m,98.677,10,SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+Q12-fast,idx_1m,0.077,10,SEARCH purchases USING INTEGER PRIMARY KEY (rowid=?)
+Q13,idx_1m,523.733,32,SCAN purchases USING COVERING INDEX idx_purchases_date_cust_amount | USE TEMP B-TREE FOR GROUP BY
+Q13-fast,idx_1m,6.404,32,SCAN monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1
+Q14,idx_1m,1593.986,50,CO-ROUTINE cube | SEARCH pu USING INDEX idx_purchases_date (purchase_date>? AND purchase_date<?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | SCAN cube | USE TEMP B-TREE FOR ORDER BY
+Q14-fast,idx_1m,10.721,50,SEARCH monthly_sales USING INDEX sqlite_autoindex_monthly_sales_1 (month>? AND month<?) | USE TEMP B-TREE FOR ORDER BY

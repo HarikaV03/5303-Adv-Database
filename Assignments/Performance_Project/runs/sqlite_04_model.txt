@@ -1,0 +1,147 @@
+$ cd $FG/engines/01_sqlite/04_model && sqlite3 your_turn.db ".read your_turn_checks.sql"
+┌────────┬──────────┬───────┬────────┬─────────────┐
+│ people │ products │ zips  │ orders │ order_items │
+├────────┼──────────┼───────┼────────┼─────────────┤
+│ 3000   │ 5000     │ 40933 │ 5000   │ 9555        │
+└────────┴──────────┴───────┴────────┴─────────────┘
+┌──────┬──────────────┐
+│ rows │ distinct_ids │
+├──────┼──────────────┤
+│ 3000 │ 3000         │
+└──────┴──────────────┘
+┌───────┬───────┬──────────────────┬─────────────┬──────────┬───────────┐
+│  zip  │ state │       city       │   county    │ latitude │ longitude │
+├───────┼───────┼──────────────────┼─────────────┼──────────┼───────────┤
+│ 80525 │ CO    │ Fort Collins     │ Larimer     │ 40.5384  │ -105.0547 │
+│ 60630 │ IL    │ Chicago          │ Cook        │ 41.9699  │ -87.7603  │
+│ 91505 │ CA    │ Burbank          │ Los Angeles │ 34.169   │ -118.3442 │
+│ 33742 │ FL    │ Saint Petersburg │ Pinellas    │ 27.8918  │ -82.7248  │
+│ 59771 │ MT    │ Bozeman          │ Gallatin    │ 45.7246  │ -111.1238 │
+└───────┴───────┴──────────────────┴─────────────┴──────────┴───────────┘
+┌──────────────────────────────┐
+│ people_with_leading_zero_zip │
+├──────────────────────────────┤
+│ 117                          │
+└──────────────────────────────┘
+┌───────────────┐
+│ expired_cards │
+├───────────────┤
+│ 272           │
+└───────────────┘
+┌────┬──────────────────┬─────┬──────────────────┐
+│ id │   credit_card    │ cvv │     password     │
+├────┼──────────────────┼─────┼──────────────────┤
+│ 1  │ 5108752200131494 │ 640 │ cT2~(_L<@Y3q     │
+│ 2  │ 5108754595033830 │ 482 │ iN9@L|XH,64LY{f| │
+│ 3  │ 5048378090031983 │ 423 │ sJ6=yz'3         │
+└────┴──────────────────┴─────┴──────────────────┘
+┌──────┬────────────────┐
+│ rows │ distinct_names │
+├──────┼────────────────┤
+│ 5000 │ 1759           │
+└──────┴────────────────┘
+┌────────────────────────────────┐
+│ names_with_different_inventory │
+├────────────────────────────────┤
+│ 1398                           │
+└────────────────────────────────┘
+┌──────────────────┬─────────┬──────────────────────────────────────────────────────────────┐
+│   sub_category   │ parents │                            which                             │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Frozen Meals     │ 5       │ Food - Frozen Foods,Food - Frozen Food,Food - Frozen,Food -  │
+│                  │         │ Freezer,Food - Prepared Foods                                │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Frozen Fruits    │ 5       │ Food - Frozen Fruits,Food - Frozen Foods,Food - Fruits,Food  │
+│                  │         │ - Frozen Food,Food - Frozen                                  │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Accessories      │ 4       │ Bicycles,Music,Clothing,Computers                            │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Vegetables       │ 3       │ Food - Fresh Produce,Food - Produce,Food - Vegetables        │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Vegetable Snacks │ 3       │ Food - Produce,Food - Snacks,Food - Vegetable                │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Nut Butters      │ 3       │ Food - Nut Butters,Food - Spreads,Food - Condiments          │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Frozen Snacks    │ 3       │ Food - Frozen Foods,Food - Frozen,Food - Freezer             │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Desserts         │ 3       │ Food - Baked Goods,Food - Bakery,Food - Baking Goods         │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Cookies          │ 3       │ Food - Baked Goods,Food - Bakery,Food - Baking               │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ Condiments       │ 3       │ Food - Sauces,Food - Produce,Food - Pantry                   │
+└──────────────────┴─────────┴──────────────────────────────────────────────────────────────┘
+┌────────────────────────┬──────────┐
+│        category        │ products │
+├────────────────────────┼──────────┤
+│ Accessories            │ 109      │
+│ Apps                   │ 1        │
+│ Art Supplies           │ 23       │
+│ Audio                  │ 36       │
+│ Automotive             │ 49       │
+│ Baby                   │ 9        │
+│ Bathroom               │ 7        │
+│ Beauty                 │ 30       │
+│ Bicycles               │ 9        │
+│ Books                  │ 20       │
+│ Clothing               │ 28       │
+│ Clothing - Accessories │ 25       │
+│ Clothing - Activewear  │ 20       │
+│ Clothing - Bags        │ 3        │
+│ Clothing - Bottoms     │ 21       │
+│ Clothing - Coats       │ 4        │
+│ Clothing - Dresses     │ 24       │
+│ Clothing - Footwear    │ 23       │
+│ Clothing - Jumpsuits   │ 3        │
+│ Clothing - Loungewear  │ 4        │
+│ Clothing - Outerwear   │ 46       │
+│ Clothing - Pants       │ 12       │
+│ Clothing - Shirts      │ 21       │
+│ Clothing - Shoes       │ 6        │
+│ Clothing - Skirts      │ 4        │
+└────────────────────────┴──────────┘
+┌───────┬────────────────────────────┐
+│ lines │ lines_at_a_different_price │
+├───────┼────────────────────────────┤
+│ 9555  │ 497                        │
+└───────┴────────────────────────────┘
+┌───────┬─────────────────────┬────────────────────────┐
+│ lines │ distinct_order_line │ distinct_order_product │
+├───────┼─────────────────────┼────────────────────────┤
+│ 9555  │ 9555                │ 9555                   │
+└───────┴─────────────────────┴────────────────────────┘
+┌────────────────────────────────┬──────────┬───────┐
+│              name              │ ids_sold │ lines │
+├────────────────────────────────┼──────────┼───────┤
+│ Honey Sesame Chicken           │ 9        │ 21    │
+│ Apple Cinnamon Oatmeal         │ 8        │ 24    │
+│ Chocolate Fudge Brownie Mix    │ 8        │ 17    │
+│ Dark Chocolate Covered Almonds │ 8        │ 17    │
+│ Turmeric Ginger Tea            │ 8        │ 11    │
+│ Cauliflower Gnocchi            │ 7        │ 19    │
+│ Decorative Wall Tapestry       │ 7        │ 15    │
+│ Marinara Parmesan Baked Ziti   │ 7        │ 10    │
+│ Frozen Acai Purée              │ 7        │ 9     │
+│ Electric Toothbrush            │ 6        │ 30    │
+└────────────────────────────────┴──────────┴───────┘
+
+$ cd $FG/engines/01_sqlite/04_model && sqlite3 my_store.db ".read my_schema.sql" ".read my_load.sql"
+┌──────────────────┬───────────┐
+│       tbl        │ row_count │
+├──────────────────┼───────────┤
+│ states           │ 57        │
+│ zipcodes         │ 40933     │
+│ people           │ 3000      │
+│ cards            │ 3000      │
+│ categories       │ 136       │
+│ sub_categories   │ 687       │
+│ products         │ 1759      │
+│ product_listings │ 5000      │
+│ orders           │ 5000      │
+│ order_items      │ 9555      │
+└──────────────────┴───────────┘
+┌───────┬───────────┐
+│ lines │   total   │
+├───────┼───────────┤
+│ 9555  │ 322985.72 │
+└───────┴───────────┘
+

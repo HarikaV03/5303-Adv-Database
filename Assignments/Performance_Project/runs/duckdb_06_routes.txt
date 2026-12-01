@@ -1,0 +1,39 @@
+$ python $PROJ/scripts/check_routes.py http://127.0.0.1:8002
+API at http://127.0.0.1:8002, engine = duckdb, database = idx_10k
+
+query        route                            status  rows
+Q03 (mine)   /purchases                          200  78
+Q08 (mine)   /products/dead                      200  56
+Q01          /customers                          200  1
+Q02          /products                           200  50
+Q03          /products/start/end                 200  78
+Q04          /customers/purchases                200  100
+Q05          /stats/department_count             200  1
+Q06          /customers/streaks                  200  10
+Q07          /stats/leaderboard                  200  20
+Q08          /products/dead/state                200  56
+Q09          /stats/revenue_by_state             200  51
+Q10          /products/top                       200  10
+Q11          /purchases/page                     200  50
+Q11-fast     /purchases/page/fast                200  50
+Q12          /purchases/sample                   200  10
+Q12-fast     /purchases/sample/fast              200  10
+Q13          /stats/revenue_by_month             200  32
+Q13-fast     /stats/revenue_by_month/fast        200  32
+Q14          /reports/cube                       200  0
+Q14-fast     /reports/cube/fast                  200  0
+
+validation (should all be 422):
+  Q03 missing end    422
+  Q03 not a date     422
+  Q08 'Texas'        422
+  Q08 'tx'           422
+
+/fast routes vs their slow twins:
+  Q11  vs Q11-fast      50 rows vs   50 rows  ->  SAME rows
+  Q13  vs Q13-fast      32 rows vs   32 rows  ->  SAME rows
+  Q14  vs Q14-fast       0 rows vs    0 rows  ->  SAME rows
+  Q03  vs Q03 (mine)    78 rows vs   78 rows  ->  SAME rows
+  Q08  vs Q08 (mine)    56 rows vs   56 rows  ->  SAME rows
+  Q12 vs Q12-fast  skipped (random sample)
+

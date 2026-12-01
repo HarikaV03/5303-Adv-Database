@@ -1,0 +1,98 @@
+$ echo '======== run A, S2, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --method POST --path '/purchases?db=writes' --n 200
+======== run A, S2, n=200
+POST http://127.0.0.1:8002/purchases?db=writes  x200  in 1.28s
+  201: 200
+  succeeded/sec: 156.6
+  latency ms (all requests): p50 521.5  p95 1,112.6  p99 1,183.5  max 1,201.1
+  latency ms (successes):    p50 523.2  p95 1,112.6
+
+$ echo '======== run A, S2, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --method POST --path '/purchases?db=writes' --n 500
+======== run A, S2, n=500
+POST http://127.0.0.1:8002/purchases?db=writes  x500  in 5.82s
+  201: 500
+  succeeded/sec: 85.9
+  latency ms (all requests): p50 3,238.1  p95 5,682.6  p99 5,698.0  max 5,702.8
+  latency ms (successes):    p50 3,265.6  p95 5,682.6
+
+$ echo '======== run A, S4 mixed'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --n 500 --path '/customers?customer_id=7&db=writes' --write-share 0.1 --write-path '/purchases?db=writes'
+======== run A, S4 mixed
+GET http://127.0.0.1:8002/customers?customer_id=7&db=writes  +  POST http://127.0.0.1:8002/purchases?db=writes
+  x500 (438 reads, 62 writes)  in 5.79s
+  200: 438
+  201: 62
+  succeeded/sec: 86.3
+  latency ms (all requests): p50 3,199.6  p95 5,663.7  p99 5,757.9  max 5,766.2
+  latency ms (successes):    p50 3,209.2  p95 5,663.7
+
+$ echo '======== run E (as A): 20 requests x 25 purchases'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --method POST --path '/purchases/fast?db=writes' --n 20 --batch 25
+======== run E (as A): 20 requests x 25 purchases
+POST http://127.0.0.1:8002/purchases/fast?db=writes  x20  in 0.13s
+  201: 20
+  succeeded/sec: 153.8
+  purchases written/sec: 3,845.2  (25 per request)
+  latency ms (all requests): p50 98.8  p95 107.5  p99 126.5  max 126.5
+  latency ms (successes):    p50 100.0  p95 107.5
+
+$ echo '======== run B, S2, n=200'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --method POST --path '/purchases?db=writes' --n 200
+======== run B, S2, n=200
+POST http://127.0.0.1:8002/purchases?db=writes  x200  in 1.24s
+  201: 129
+  503: 71
+  succeeded/sec: 104.3
+  latency ms (all requests): p50 517.4  p95 1,084.7  p99 1,152.4  max 1,167.6
+  latency ms (successes):    p50 711.5  p95 1,116.3
+  --- 503 ---
+  {"detail":"database error: IO Error: Could not set lock on file \"/Users/harikav/5303_data/duckdb/writes.duckdb\": Conflicting lock is held in /Library/Frameworks/Python.framework/Versions/3.13/Resour
+
+$ echo '======== run B, S2, n=500'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --method POST --path '/purchases?db=writes' --n 500
+======== run B, S2, n=500
+POST http://127.0.0.1:8002/purchases?db=writes  x500  in 5.72s
+  201: 357
+  503: 143
+  succeeded/sec: 62.5
+  latency ms (all requests): p50 3,130.2  p95 5,585.3  p99 5,607.3  max 5,629.2
+  latency ms (successes):    p50 3,440.5  p95 5,579.5
+  --- 503 ---
+  {"detail":"database error: IO Error: Could not set lock on file \"/Users/harikav/5303_data/duckdb/writes.duckdb\": Conflicting lock is held in /Library/Frameworks/Python.framework/Versions/3.13/Resour
+
+$ echo '======== run B, S4 mixed'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --n 500 --path '/customers?customer_id=7&db=writes' --write-share 0.1 --write-path '/purchases?db=writes'
+======== run B, S4 mixed
+GET http://127.0.0.1:8002/customers?customer_id=7&db=writes  +  POST http://127.0.0.1:8002/purchases?db=writes
+  x500 (438 reads, 62 writes)  in 5.69s
+  200: 318
+  201: 47
+  503: 135
+  succeeded/sec: 64.1
+  latency ms (all requests): p50 3,106.1  p95 5,608.2  p99 5,650.4  max 5,662.8
+  latency ms (successes):    p50 3,446.7  p95 5,609.2
+  --- 503 ---
+  {"detail":"database error: IO Error: Could not set lock on file \"/Users/harikav/5303_data/duckdb/writes.duckdb\": Conflicting lock is held in /Library/Frameworks/Python.framework/Versions/3.13/Resour
+
+$ echo '======== run B, S1 read-heavy (idx_1m)'; python /Users/harikav/fg/lab/loadtest/loadtest.py --base http://127.0.0.1:8002 --n 500 --path '/stats/revenue_by_state?db=idx_1m'
+======== run B, S1 read-heavy (idx_1m)
+GET http://127.0.0.1:8002/stats/revenue_by_state?db=idx_1m  x500  in 8.11s
+  200: 500
+  succeeded/sec: 61.6
+  latency ms (all requests): p50 6,992.1  p95 8,054.5  p99 8,064.2  max 8,071.5
+  latency ms (successes):    p50 7,006.5  p95 8,054.5
+
+$ echo '======== summary check WHILE the API is up'; duckdb -readonly /Users/harikav/5303_data/duckdb/writes.duckdb 'SELECT count(*) FROM purchases; SELECT sum(num_purchases) FROM monthly_sales;'
+======== summary check WHILE the API is up
+IO Error: Could not set lock on file "/Users/harikav/5303_data/duckdb/writes.duckdb": Conflicting lock is held in /Library/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python (PID 15617) by user harikav. See also https://duckdb.org/docs/current/connect/concurrency
+hint: -agent renders errors as JSON and results compactly for AI coding agents (duckdb -help lists all options)
+
+$ echo '======== summary check after stopping the API'; duckdb -readonly /Users/harikav/5303_data/duckdb/writes.duckdb 'SELECT count(*) FROM purchases; SELECT sum(num_purchases) FROM monthly_sales;'
+======== summary check after stopping the API
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│       101795 │
+└──────────────┘
+┌────────────────────┐
+│ sum(num_purchases) │
+│       int128       │
+├────────────────────┤
+│             100000 │
+└────────────────────┘
+

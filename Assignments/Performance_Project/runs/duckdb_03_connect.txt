@@ -1,0 +1,79 @@
+$ cd /Users/harikav/5303_data/duckdb && duckdb -readonly idx_10k.duckdb -c '.timer on' -c 'SELECT count(*) AS purchases, round(sum(amount), 2) AS revenue FROM purchases;' -c '.tables'
+┌───────────┬───────────────┐
+│ purchases │    revenue    │
+│   int64   │ decimal(38,2) │
+├───────────┼───────────────┤
+│     10000 │    2194766.34 │
+└───────────┴───────────────┘
+Run Time (s): real 0.004 user 0.003220 sys 0.000301
+[38;5;172m ─────────────────────────────────────────────────────── idx_10k ─────────────────────────────────────────────────────── 
+[00m[38;5;39m ──────────────────────────────────────────────────────── main ───────────────────────────────────────────────────────── 
+[00m┌───────────────────────┐[90m┌───────────────────────┐[00m[90m┌─────────────────────┐[00m[90m┌───────────────────────┐[00m[90m┌─────────────────────┐[00m[90m
+[00m│   [1mpurchase_details[00m    │[90m│       [00m[1mpurchases[00m[90m       │[00m[90m│      [00m[1mcustomers[00m[90m      │[00m[90m│     [00m[1mmonthly_sales[00m[90m     │[00m[90m│        [00m[1mcards[00m[90m        │[00m[90m
+[00m│                       │[90m│                       │[00m[90m│                     │[00m[90m│                       │[00m[90m│                     │[00m[90m
+[00m│ purchase_id   [90minteger[00m │[90m│ [00m[4mpurchase_id[00m[90m   [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00m[4mcustomer_id[00m[90m [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00mmonth[90m         [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00m[4mcard_id[00m[90m     [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m│ purchase_date [90mdate[00m    │[90m│ [00mcustomer_id[90m   [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00mfirst_name[90m  [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mstate_code[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mcustomer_id[90m [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m│ customer_id   [90minteger[00m │[90m│ [00mcard_id[90m       [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00mlast_name[90m   [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mdepartment[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mcard_type[90m   [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m│ customer_name [90mvarchar[00m │[90m│ [00mproduct_id[90m    [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00memail[90m       [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mnum_purchases[90m [00m[90mbigint[00m[90m  [00m[90m│[00m[90m│ [00mcard_number[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m│ email         [90mvarchar[00m │[90m│ [00mdepartment[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00maddress[90m     [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mrevenue[90m       [00m[90mdecimal[00m[90m [00m[90m│[00m[90m│                     │[00m[90m
+[00m│ address       [90mvarchar[00m │[90m│ [00mamount[90m        [00m[90mdecimal[00m[90m [00m[90m│[00m[90m│ [00mzipcode[90m     [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│                       │[00m[90m│      [00m[90m725 rows[00m[90m       │[00m[90m
+[00m│ zipcode       [90mvarchar[00m │[90m│ [00mpurchase_date[90m [00m[90mdate[00m[90m    [00m[90m│[00m[90m│                     │[00m[90m│       [00m[90m7966 rows[00m[90m       │[00m[90m└─────────────────────┘[00m[90m
+[00m│ state_code    [90mvarchar[00m │[90m│                       │[00m[90m│      [00m[90m500 rows[00m[90m       │[00m[90m└───────────────────────┘[00m[90m
+[00m│ product_name  [90mvarchar[00m │[90m│      [00m[90m10000 rows[00m[90m       │[00m[90m└─────────────────────┘[00m[90m                         [00m[90m
+[00m│ department    [90mvarchar[00m │[90m└───────────────────────┘[00m[90m                       [00m[90m                         [00m[90m
+[00m│ amount        [90mdecimal[00m │[90m                         [00m[90m                       [00m[90m                         [00m[90m
+[00m│ card_type     [90mvarchar[00m │[90m                         [00m[90m                       [00m[90m                         [00m[90m
+[00m└───────────────────────┘[90m                         [00m[90m                       [00m[90m                         [00m[90m
+[00m[90m┌──────────────────────┐[00m[90m┌────────────────────┐[00m[90m┌───────────────────┐[00m[90m┌────────────────────┐[00m[90m┌────────────────────┐[00m[90m
+[00m[90m│       [00m[1mproducts[00m[90m       │[00m[90m│      [00m[1mzipcodes[00m[90m      │[00m[90m│    [00m[1mcard_types[00m[90m     │[00m[90m│    [00m[1mdepartments[00m[90m     │[00m[90m│       [00m[1mstates[00m[90m       │[00m[90m
+[00m[90m│                      │[00m[90m│                    │[00m[90m│                   │[00m[90m│                    │[00m[90m│                    │[00m[90m
+[00m[90m│ [00m[4mproduct_id[00m[90m   [00m[90minteger[00m[90m [00m[90m│[00m[90m│ [00m[4mzipcode[00m[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00m[4mcard_type[00m[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00m[4mdepartment[00m[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00m[4mstate_code[00m[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mproduct_name[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│ [00mstate_code[90m [00m[90mvarchar[00m[90m [00m[90m│[00m[90m│                   │[00m[90m│                    │[00m[90m│                    │[00m[90m
+[00m[90m│ [00munit_price[90m   [00m[90mdecimal[00m[90m [00m[90m│[00m[90m│                    │[00m[90m│      [00m[90m13 rows[00m[90m      │[00m[90m│      [00m[90m22 rows[00m[90m       │[00m[90m│      [00m[90m51 rows[00m[90m       │[00m[90m
+[00m[90m│                      │[00m[90m│      [00m[90m700 rows[00m[90m      │[00m[90m└───────────────────┘[00m[90m└────────────────────┘[00m[90m└────────────────────┘[00m[90m
+[00m[90m│       [00m[90m100 rows[00m[90m       │[00m[90m└────────────────────┘[00m[90m                     [00m[90m                      [00m[90m
+[00m[90m└──────────────────────┘[00m[90m                      [00m[90m                     [00m[90m                      [00m[90m
+[00m
+$ cd /Users/harikav/5303_data/duckdb && python3 /Users/harikav/5303_data/scratch/hello_duck.py
+[(10000, Decimal('2194766.34'))]
+[(7, 'Katherine', 'Johnson', 'katherine.johnson.7@example.com', '6001 Main St', '39999')]
+
+$ cd /Users/harikav/5303_data/duckdb && duckdb -readonly idx_10k.duckdb -c 'DESCRIBE purchases'
+[90m┌───────────────────────────────────────────────────────────────────┐[00m[90m
+[00m[90m│                             [00m[1mpurchases[00m[90m                             │[00m[90m
+[00m[90m│                                                                   │[00m[90m
+[00m[90m│ [00m[4mpurchase_id[00m[90m   [00m[90minteger[00m[90m [00m[90mnot null default nextval('purchase_id_seq')[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mcustomer_id[90m   [00m[90minteger[00m[90m [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m│ [00mcard_id[90m       [00m[90minteger[00m[90m [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m│ [00mproduct_id[90m    [00m[90minteger[00m[90m [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m│ [00mdepartment[90m    [00m[90mvarchar[00m[90m [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m│ [00mamount[90m        [00m[90mdecimal[00m[90m [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_date[90m [00m[90mdate[00m[90m    [00m[90mnot null[00m[90m                                    [00m[90m│[00m[90m
+[00m[90m└───────────────────────────────────────────────────────────────────┘[00m[90m
+[00m
+$ sqlite3 /Users/harikav/5303_data/sqlite/idx_10k.db '.schema purchases'
+CREATE TABLE purchases (
+    purchase_id   INTEGER PRIMARY KEY,
+    customer_id   INTEGER NOT NULL
+                  REFERENCES customers(customer_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    card_id       INTEGER NOT NULL
+                  REFERENCES cards(card_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    product_id    INTEGER NOT NULL
+                  REFERENCES products(product_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    department    TEXT NOT NULL
+                  REFERENCES departments(department) ON UPDATE CASCADE ON DELETE RESTRICT,
+    amount        NUMERIC NOT NULL CHECK (amount >= 0),
+    purchase_date TEXT NOT NULL
+                  -- cheap ISO-shape guard. In GLOB, '?' is the single-char
+                  -- wildcard ('_' would be a literal underscore -- that is a
+                  -- LIKE-ism, and a classic bug to hit here).
+                  CHECK (purchase_date GLOB '????-??-??')
+);
+CREATE INDEX idx_purchases_customer   ON purchases(customer_id);
+CREATE INDEX idx_purchases_product    ON purchases(product_id);
+CREATE INDEX idx_purchases_department ON purchases(department);
+CREATE INDEX idx_purchases_date       ON purchases(purchase_date);
+CREATE INDEX idx_purchases_cust_amount      ON purchases(customer_id, amount);
+CREATE INDEX idx_purchases_prod_amount      ON purchases(product_id, amount);
+CREATE INDEX idx_purchases_date_cust_amount ON purchases(purchase_date, customer_id, amount);
+

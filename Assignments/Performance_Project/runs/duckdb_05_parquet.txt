@@ -1,0 +1,91 @@
+$ cd /Users/harikav/5303_data/scratch && duckdb -readonly /Users/harikav/5303_data/duckdb/noidx_1m.duckdb "COPY purchases TO 'purchases_1m.parquet' (FORMAT parquet); COPY purchases TO 'purchases_1m.csv';"
+
+$ cd /Users/harikav/5303_data/scratch && ls -lh purchases_1m.*
+-rw-r--r--@ 1 harikav  staff    46M Nov 30 17:00 purchases_1m.csv
+-rw-r--r--@ 1 harikav  staff    16M Nov 30 17:00 purchases_1m.parquet
+
+$ cd /Users/harikav/5303_data/scratch && duckdb -c '.timer on' -c "SELECT count(*), sum(amount) FROM 'purchases_1m.parquet'" -c "SELECT count(*), sum(amount) FROM 'purchases_1m.csv'"
+┌──────────────┬───────────────┐
+│ count_star() │  sum(amount)  │
+│    int64     │ decimal(38,2) │
+├──────────────┼───────────────┤
+│      1000000 │  193978566.85 │
+└──────────────┴───────────────┘
+Run Time (s): real 0.008 user 0.007939 sys 0.003014
+┌──────────────┬────────────────────┐
+│ count_star() │    sum(amount)     │
+│    int64     │       double       │
+├──────────────┼────────────────────┤
+│      1000000 │ 193978566.85001588 │
+└──────────────┴────────────────────┘
+Run Time (s): real 0.091 user 0.227173 sys 0.012351
+
+$ cd /Users/harikav/5303_data/scratch && duckdb -c '.timer on' -c "SELECT count(*), sum(amount) FROM 'purchases_1m.parquet'" -c "SELECT count(*), sum(amount) FROM 'purchases_1m.csv'"
+┌──────────────┬───────────────┐
+│ count_star() │  sum(amount)  │
+│    int64     │ decimal(38,2) │
+├──────────────┼───────────────┤
+│      1000000 │  193978566.85 │
+└──────────────┴───────────────┘
+Run Time (s): real 0.005 user 0.007977 sys 0.002238
+┌──────────────┬────────────────────┐
+│ count_star() │    sum(amount)     │
+│    int64     │       double       │
+├──────────────┼────────────────────┤
+│      1000000 │ 193978566.85001588 │
+└──────────────┴────────────────────┘
+Run Time (s): real 0.108 user 0.237392 sys 0.017718
+
+$ cd /Users/harikav/5303_data/scratch && duckdb -c '.timer on' -c "SELECT count(*), sum(amount) FROM 'purchases_1m.parquet'" -c "SELECT count(*), sum(amount) FROM 'purchases_1m.csv'"
+┌──────────────┬───────────────┐
+│ count_star() │  sum(amount)  │
+│    int64     │ decimal(38,2) │
+├──────────────┼───────────────┤
+│      1000000 │  193978566.85 │
+└──────────────┴───────────────┘
+Run Time (s): real 0.005 user 0.007454 sys 0.002117
+┌──────────────┬────────────────────┐
+│ count_star() │    sum(amount)     │
+│    int64     │       double       │
+├──────────────┼────────────────────┤
+│      1000000 │ 193978566.85001588 │
+└──────────────┴────────────────────┘
+Run Time (s): real 0.091 user 0.224973 sys 0.011635
+
+$ cd /Users/harikav/5303_data/scratch && duckdb -c "DESCRIBE SELECT * FROM 'purchases_1m.parquet'" -c "DESCRIBE SELECT * FROM 'purchases_1m.csv'"
+[90m┌───────────────────────┐[00m[90m
+[00m[90m│ [00m[1mpurchases_1m.parquet[00m[90m  │[00m[90m
+[00m[90m│                       │[00m[90m
+[00m[90m│ [00mpurchase_id[90m   [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mcustomer_id[90m   [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mcard_id[90m       [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mproduct_id[90m    [00m[90minteger[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mdepartment[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mamount[90m        [00m[90mdecimal[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_date[90m [00m[90mdate[00m[90m    [00m[90m│[00m[90m
+[00m[90m└───────────────────────┘[00m[90m
+[00m[90m┌───────────────────────┐[00m[90m
+[00m[90m│   [00m[1mpurchases_1m.csv[00m[90m    │[00m[90m
+[00m[90m│                       │[00m[90m
+[00m[90m│ [00mpurchase_id[90m   [00m[90mbigint[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mcustomer_id[90m   [00m[90mbigint[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mcard_id[90m       [00m[90mbigint[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mproduct_id[90m    [00m[90mbigint[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mdepartment[90m    [00m[90mvarchar[00m[90m [00m[90m│[00m[90m
+[00m[90m│ [00mamount[90m        [00m[90mdouble[00m[90m  [00m[90m│[00m[90m
+[00m[90m│ [00mpurchase_date[90m [00m[90mdate[00m[90m    [00m[90m│[00m[90m
+[00m[90m└───────────────────────┘[00m[90m
+[00m
+$ cd /Users/harikav/5303_data/scratch && duckdb -readonly /Users/harikav/5303_data/duckdb/noidx_10k.duckdb "EXPORT DATABASE 'export_10k' (FORMAT parquet)" && ls export_10k
+card_types.parquet
+cards.parquet
+customers.parquet
+departments.parquet
+load.sql
+monthly_sales.parquet
+products.parquet
+purchases.parquet
+schema.sql
+states.parquet
+zipcodes.parquet
+

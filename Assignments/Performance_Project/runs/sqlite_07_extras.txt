@@ -1,0 +1,57 @@
+$ python $PROJ/scripts/sqlite_extras.py
+== Data: rows per size
+size    purchases  customers  products  idx file  noidx file
+10k        10,000        500       100    2.4 MB    1.1 MB
+100k      100,000      5,000       500   21.0 MB    7.6 MB
+1m      1,000,000     50,000     5,000  196.9 MB   58.8 MB
+
+== Indexes in idx_1m (name: definition)
+  CREATE INDEX idx_cards_customer       ON cards(customer_id)
+  CREATE INDEX idx_customers_zipcode    ON customers(zipcode)
+  CREATE INDEX idx_purchases_cust_amount      ON purchases(customer_id, amount)
+  CREATE INDEX idx_purchases_customer   ON purchases(customer_id)
+  CREATE INDEX idx_purchases_date       ON purchases(purchase_date)
+  CREATE INDEX idx_purchases_date_cust_amount ON purchases(purchase_date, customer_id, amount)
+  CREATE INDEX idx_purchases_department ON purchases(department)
+  CREATE INDEX idx_purchases_prod_amount      ON purchases(product_id, amount)
+  CREATE INDEX idx_purchases_product    ON purchases(product_id)
+  CREATE INDEX idx_zipcodes_state       ON zipcodes(state_code)
+  (plus the automatic indexes SQLite makes for PRIMARY KEY / UNIQUE)
+
+== Indexes in noidx_1m
+  sqlite_autoindex_card_types_1
+  sqlite_autoindex_cards_1
+  sqlite_autoindex_customers_1
+  sqlite_autoindex_departments_1
+  sqlite_autoindex_monthly_sales_1
+  sqlite_autoindex_products_1
+  sqlite_autoindex_states_1
+  sqlite_autoindex_zipcodes_1
+
+== PRAGMAs in idx_1m
+  journal_mode = wal
+  synchronous = 2
+  page_size = 4096
+
+== Q09 experiment: drop the covering index on a scratch copy
+  100k  noidx                    117.3 ms  plan: SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+  100k  idx (covering)            13.0 ms  plan: SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING COVERING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+  100k  idx minus covering       100.7 ms  plan: SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+  1m    noidx                   1712.8 ms  plan: SCAN pu | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH z USING INDEX sqlite_autoindex_zipcodes_1 (zipcode=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+  1m    idx (covering)           176.5 ms  plan: SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING COVERING INDEX idx_purchases_cust_amount (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+  1m    idx minus covering      1758.3 ms  plan: SCAN z USING INDEX idx_zipcodes_state | SEARCH c USING COVERING INDEX idx_customers_zipcode (zipcode=?) | SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | USE TEMP B-TREE FOR ORDER BY
+
+== Q11: OFFSET 1000 vs OFFSET 900000 (idx_1m), and keyset at the same spots
+  OFFSET 1000        0.07 ms  plan: SCAN purchases
+  after_id 1000      0.05 ms  plan: SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+  OFFSET 900000     21.64 ms  plan: SCAN purchases
+  after_id 900000     0.05 ms  plan: SEARCH purchases USING INTEGER PRIMARY KEY (rowid>?)
+
+== Q12: ORDER BY random() (idx_1m)
+      97.9 ms for 10 rows, plan: SCAN purchases | USE TEMP B-TREE FOR ORDER BY
+
+== Q04: the 'whale' customer vs a typical customer (noidx_1m and idx_1m)
+  whale = customer 20912 with 28,094 purchases; the median customer has 13
+  noidx_1m  whale:    68.30 ms, 100 rows, plan: SCAN pu | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+  idx_1m    whale:    30.02 ms, 100 rows, plan: SEARCH pu USING INDEX idx_purchases_customer (customer_id=?) | SEARCH pr USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY
+

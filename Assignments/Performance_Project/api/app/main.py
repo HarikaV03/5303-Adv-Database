@@ -105,7 +105,7 @@ def q02_products(limit: int = 50, offset: int = 0, db: ExpDB = Depends(get_exp_d
     return run_query(db, "Q02", {"limit": limit, "offset": offset})
 
 
-# TODO Q03 -- Purchases in a date range
+# Q03 -- Purchases in a date range
 #   Catalog row:  GET  /purchases   parameters: start, end
 #   SQL:          06_queries/q03.sql  (uses :start and :end)
 #   A request with a missing or non-date value should get a 422 and never
@@ -144,7 +144,7 @@ def q07_leaderboard(start: date, end: date, db: ExpDB = Depends(get_exp_db)):
     return run_query(db, "Q07", {"start": start, "end": end})
 
 
-# TODO Q08 -- Products never bought in a state
+# Q08 -- Products never bought in a state
 #   Catalog row:  GET  /products/dead   parameters: state
 #   SQL:          06_queries/q08.sql  (uses :state)
 #   state is a two-letter code like TX. Anything else ("Texas", "tx")
@@ -240,7 +240,7 @@ def q14_cube_fast(
     )
 
 
-# TODO Q15 -- Insert a purchase
+# Q15 -- Insert a purchase
 #   Catalog row:  POST /purchases   parameters: JSON body (see models.py)
 #   SQL:          06_queries/q15.sql  -- it writes, so run it with run_write()
 #   Success answers 201, not 200. A body that doesn't fit the model should

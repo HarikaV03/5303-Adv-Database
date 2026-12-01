@@ -21,7 +21,21 @@ Run Time (s): real 0.004 user 0.003220 sys 0.000301
 
 ## 2. QueryMux
 
-QUERYMUX_DUCKDB
+```
+$ querymux --db ~/5303_data/duckdb/idx_10k.duckdb
+QueryMUX - backend: duckdb · /Users/harikav/5303_data/duckdb/idx_10k.duckdb
+
+purchases   revenue
+10000       2194766.34
+1 rows · 123.4 ms
+```
+
+![QueryMux running the DuckDB hello query](querymux_hello.png)
+
+It figured out the backend (duckdb) from the file by itself. The same query took
+**123.4 ms here vs 0.004 s in the shell**. QueryMux opens the file for every
+query and closes it right after, and opening a DuckDB file isn't cheap. That's
+also why the measurement API keeps its DuckDB files open instead.
 
 ## 3. Python
 

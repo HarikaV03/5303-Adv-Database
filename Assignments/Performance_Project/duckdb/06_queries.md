@@ -53,7 +53,17 @@ ORDER BY pr.product_id
 LIMIT 100
 ```
 
-**Same rows?** SHORTCUT_PROOF
+**Same rows? Yes.** I put both versions in CTEs and compared them with EXCEPT
+both ways on `idx_1m`:
+
+```
+catalog_rows  shortcut_rows  only_in_catalog  only_in_shortcut
+         100            100                0                 0
+```
+
+Both return the same 100 products, and no row is in one but not the other.
+(My script's first try at this check broke on a trailing `;`, so I ran this one by
+hand afterwards.)
 
 **Plan:** [runs/duckdb_06_shortcut.txt](../runs/duckdb_06_shortcut.txt). The plan is
 **basically the same**: both versions turn into `Hash Join` with

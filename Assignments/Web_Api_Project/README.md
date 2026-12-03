@@ -192,4 +192,10 @@ searches are skipped right away and the next one is a MISS.
 
 ![lighthouse](screenshots/lighthouse.png)
 
-Extra ones from the walkthrough: [Redis stopped](screenshots/redis_off.png) and [API stopped](screenshots/api_down.png).
+**Redis stopped (walkthrough)**
+
+![redis stopped](screenshots/redis_off.png)
+
+**API stopped (walkthrough)**
+
+![api stopped](screenshots/api_down.png)

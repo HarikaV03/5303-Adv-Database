@@ -103,20 +103,30 @@ color, and all money goes through `Intl.NumberFormat` so it looks like `$1,234.5
 
 | Test | What I did | What happened |
 | --- | --- | --- |
-| Keyboard only | TODO | TODO |
-| Phone width (375px) | TODO | TODO |
-| Slow network | TODO | TODO |
-| API stopped | TODO | TODO |
-| Redis stopped | TODO | TODO |
-| Bad input | TODO | TODO |
+| Keyboard only | Clicked the address bar once, then only used Tab, arrows, Space and Enter to pick a customer and card, search "lamp", pick Premium Lamp 19 and place the purchase | Worked. The blue focus ring was always visible (you can see it on the Place purchase button) and I got the receipt |
+| Phone width (375px) | Chrome DevTools phone view, iPhone SE (375 x 667) | Everything goes to one column, nothing cut off, no sideways scrolling. The cache badge wraps to 2 lines but still fits |
+| Slow network | Turned on "Simulate a slow network" in Developer tools and typed "lamp" one letter at a time | "Searching..." showed while waiting, and the final list was lamps, not the late answer for "la" or "lam" |
+| API stopped | Ctrl+C on api.py, then searched "mixer" without reloading | Red message: "Search failed. Can't reach the server. Check that api.py is running, then try again." |
+| Redis stopped | `brew services stop redis`, then searched "kettle" | Badge turned grey: "Cache OFF: Redis is down, using MongoDB", cache key says "(none, Redis is off)", and all 6 kettles still showed |
+| Bad input | Register form with "Skip browser validation" on and a ZIP of "huss" | Red box on the ZIP field with "ZIP code has the wrong format", and everything I typed stayed in the form |
+
+Things I found while testing and fixed:
+- Some cards in the data are types I didn't expect (like "laser") and they showed in lowercase, "laser ending 0091". Now every card type is capitalized.
+- When the API was stopped, the old cache badge and cache key from the search before stayed on screen, which made it look like that search worked. Now they get cleared when a search fails.
+- The console had a 404 for favicon.ico, so I added an empty one.
 
 ### Lighthouse
 
-TODO: accessibility score.
+Desktop, in a Chrome Guest window (my school Chrome profile has DevTools blocked):
+**Accessibility 100, Best Practices 96.** The 4 points off Best Practices are from the
+console warning that the Tailwind browser build "should not be used in production",
+which is expected since we load Tailwind from the CDN like the lessons do.
 
 ### One thing I'd improve next
 
-TODO
+The customer dropdown has 500+ names in it, which is a lot to scroll on a phone. I'd
+change it to a search box that suggests customers as you type (the same debounce +
+out-of-order protection the product search already has).
 
 ## Checkpoint answers
 
@@ -162,10 +172,24 @@ searches are skipped right away and the next one is a MISS.
 
 ## Screenshots
 
-TODO
+**Desktop**
 
-- Desktop: `screenshots/desktop.png`
-- Phone width: `screenshots/phone.png`
-- An error: `screenshots/error.png`
-- A receipt: `screenshots/receipt.png`
-- Lighthouse: `screenshots/lighthouse.png`
+![desktop](screenshots/desktop.png)
+
+**Phone width (375px)**
+
+![phone](screenshots/phone.png)
+
+**An error (bad ZIP with browser validation skipped)**
+
+![error](screenshots/error.png)
+
+**A receipt**
+
+![receipt](screenshots/receipt.png)
+
+**Lighthouse**
+
+![lighthouse](screenshots/lighthouse.png)
+
+Extra ones from the walkthrough: [Redis stopped](screenshots/redis_off.png) and [API stopped](screenshots/api_down.png).

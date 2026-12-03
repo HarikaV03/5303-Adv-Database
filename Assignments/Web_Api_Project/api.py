@@ -413,7 +413,7 @@ def create_purchase(new: NewPurchase):
     return {
         "purchase_ids": [doc["_id"] for doc in docs],
         "customer_name": full_name(customer),
-        "card": f"{CARD_NAMES.get(card['card_type'], card['card_type'])} ending {card['card_number'][-4:]}",
+        "card": f"{CARD_NAMES.get(card['card_type'], card['card_type'].title())} ending {card['card_number'][-4:]}",
         "product_name": product["product_name"],
         "quantity": new.quantity,
         "unit_price": str(unit_price),

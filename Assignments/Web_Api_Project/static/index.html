@@ -628,7 +628,7 @@
                     this.cacheKey = decodeURIComponent(response.headers.get('X-Cache-Key') ?? '');   // A8
                 } catch (err) {
                     if (err.name === 'AbortError' || myNumber !== this.searchCount) return;
-                    this.results = [];
+                    this.results = []; this.cacheStatus = ''; this.cacheKey = '';   // dont leave the old badge up
                     this.searchError = `Search failed. ${err.message}`;
                 } finally {
                     if (myNumber === this.searchCount) this.searchLoading = false;

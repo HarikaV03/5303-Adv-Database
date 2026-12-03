@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Store Counter (A03): record a purchase</title>
+    <link rel="icon" href="data:,">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <style>
+        /* one clear focus ring for everything, so keyboard users always know where they are */
+        :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; border-radius: 4px; }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+<main class="max-w-4xl mx-auto px-4 py-6 sm:px-6 space-y-6" x-data="shop()" x-cloak>
+
+    <header>
+        <h1 class="text-2xl sm:text-3xl font-bold">Store Counter</h1>
+        <p class="text-slate-700">Pick a customer, find a product, and record the purchase.</p>
+    </header>
+
+    <!-- errors like api down -->
+    <div role="alert" aria-live="assertive">
+        <p x-show="pageError" class="bg-red-50 border border-red-300 text-red-800 rounded-lg p-3">
+            <strong>⚠ Problem:</strong> <span x-text="pageError"></span>
+        </p>
+    </div>
+
+    <!-- 1. customer -->
+    <section aria-labelledby="h-customer" class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 sm:p-6 space-y-4">
+        <h2 id="h-customer" class="text-lg font-semibold"><span class="text-blue-700">1.</span> Customer</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="customer" class="block font-medium mb-1">Customer</label>
+                <select id="customer" x-model.number="customerId" @change="loadCustomer()"
+                        :disabled="customersLoading"
+                        class="w-full border border-slate-400 rounded-lg px-3 py-2.5 bg-white disabled:bg-slate-100">
+                    <option value="" x-text="customersLoading ? 'Loading customers…' : `Choose a customer (${customers.length})`"></option>
+                    <template x-for="c in customers" :key="c.id">
+                        <option :value="c.id" x-text="c.name"></option>
+                    </template>
+                </select>
+            </div>
+            <div>
+                <label for="card" class="block font-medium mb-1">Card</label>
+                <select id="card" x-model.number="cardId" :disabled="!customer"
+                        class="w-full border border-slate-400 rounded-lg px-3 py-2.5 bg-white disabled:bg-slate-100 disabled:text-slate-600">
+                    <option value="" x-text="customer ? 'Choose a card' : 'Choose a customer first'"></option>
+                    <template x-for="card in customer?.cards ?? []" :key="card.card_id">
+                        <option :value="card.card_id" x-text="`${cardName(card.card_type)} ending ${card.last4}`"></option>
+                    </template>
+                </select>
+            </div>
+        </div>
+
+        <div aria-live="polite">
+            <p x-show="customerLoading" class="text-slate-700">Loading customer…</p>
+            <p x-show="customer" class="text-sm text-slate-700">
+                <span x-text="customer?.email"></span> · <span x-text="customer?.state_code"></span>
+            </p>
+            <p x-show="customerError" role="alert" class="text-red-800"><strong>⚠</strong> <span x-text="customerError"></span></p>
+        </div>
+
+        <!-- register a new customer (lesson 09) -->
+        <details class="border border-slate-200 rounded-lg" :open="registerOpen" @toggle="registerOpen = $el.open">
+            <summary class="cursor-pointer px-4 py-3 font-medium text-blue-800">+ Register a new customer</summary>
+            <form @submit.prevent="registerCustomer()" :novalidate="skipBrowserChecks"
+                  class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 pt-0">
+                <template x-for="f in registerFields" :key="f.name">
+                    <div :class="f.wide && 'sm:col-span-2'">
+                        <label :for="'reg-' + f.name" class="block font-medium mb-1" x-text="f.label"></label>
+                        <template x-if="f.name !== 'card_type'">
+                            <input :id="'reg-' + f.name" :type="f.type || 'text'" x-model.trim="newCustomer[f.name]"
+                                   required :pattern="f.pattern" :inputmode="f.inputmode" :maxlength="f.maxlength"
+                                   :autocomplete="f.autocomplete"
+                                   :aria-invalid="!!fieldErrors[f.name]" :aria-describedby="'err-' + f.name"
+                                   class="w-full border rounded-lg px-3 py-2.5"
+                                   :class="fieldErrors[f.name] ? 'border-red-600 bg-red-50' : 'border-slate-400'">
+                        </template>
+                        <template x-if="f.name === 'card_type'">
+                            <select :id="'reg-' + f.name" x-model="newCustomer.card_type" required
+                                    :aria-invalid="!!fieldErrors.card_type" :aria-describedby="'err-card_type'"
+                                    class="w-full border rounded-lg px-3 py-2.5 bg-white"
+                                    :class="fieldErrors.card_type ? 'border-red-600 bg-red-50' : 'border-slate-400'">
+                                <option value="">Choose a card type</option>
+                                <option value="visa">Visa</option>
+                                <option value="mastercard">Mastercard</option>
+                                <option value="americanexpress">American Express</option>
+                                <option value="discover">Discover</option>
+                            </select>
+                        </template>
+                        <p :id="'err-' + f.name" x-show="fieldErrors[f.name]" class="text-sm text-red-800 mt-1">
+                            ⚠ <span x-text="fieldErrors[f.name]"></span>
+                        </p>
+                    </div>
+                </template>
+
+                <label class="sm:col-span-2 flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" x-model="skipBrowserChecks" class="w-4 h-4">
+                    Skip browser validation (testing only: lets the server do all the checking)
+                </label>
+
+                <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
+                    <button type="submit" :disabled="saving"
+                            class="bg-blue-700 hover:bg-blue-800 text-white font-medium px-5 py-2.5 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span x-text="saving ? 'Registering…' : 'Register customer'"></span>
+                    </button>
+                    <div aria-live="polite">
+                        <p x-show="registerMessage" class="text-green-800">✓ <span x-text="registerMessage"></span></p>
+                        <p x-show="registerError" role="alert" class="text-red-800">⚠ <span x-text="registerError"></span></p>
+                    </div>
+                </div>
+            </form>
+        </details>
+    </section>
+
+    <!-- 2. product -->
+    <section aria-labelledby="h-product" class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="h-product" class="text-lg font-semibold"><span class="text-blue-700">2.</span> Product</h2>
+            <!-- cache status, has text not just color -->
+            <p x-show="cacheStatus" class="text-xs font-mono px-2 py-1 rounded border"
+               :class="{
+                   'bg-green-50 text-green-900 border-green-300': cacheStatus === 'HIT',
+                   'bg-amber-50 text-amber-900 border-amber-300': cacheStatus === 'MISS',
+                   'bg-slate-100 text-slate-800 border-slate-300': cacheStatus === 'OFF',
+               }"
+               x-text="cacheLabel"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
+            <div class="sm:col-span-3">
+                <label for="search" class="block font-medium mb-1">Search products</label>
+                <input id="search" type="search" x-model="query" @input.debounce.300ms="searchProducts()"
+                       @keydown.escape.prevent="clearSearch()" autocomplete="off"
+                       aria-describedby="search-hint"
+                       class="w-full border border-slate-400 rounded-lg px-3 py-2.5">
+                <p id="search-hint" class="text-sm text-slate-700 mt-1">
+                    Type at least 2 letters, like <em>lamp</em> or <em>key</em>. Esc clears.
+                </p>
+            </div>
+            <div class="sm:col-span-3">
+                <label for="sort" class="block font-medium mb-1">Sort by</label>
+                <select id="sort" x-model="sort" @change="searchProducts()"
+                        class="w-full border border-slate-400 rounded-lg px-3 py-2.5 bg-white">
+                    <option value="name">Name, A–Z</option>
+                    <option value="name_desc">Name, Z–A</option>
+                    <option value="price_asc">Price, low to high</option>
+                    <option value="price_desc">Price, high to low</option>
+                </select>
+            </div>
+            <div class="sm:col-span-2">
+                <label for="min-price" class="block font-medium mb-1">Min price ($)</label>
+                <input id="min-price" type="number" min="0" step="0.01" inputmode="decimal" x-model="minPrice"
+                       @input.debounce.300ms="searchProducts()"
+                       class="w-full border border-slate-400 rounded-lg px-3 py-2.5">
+            </div>
+            <div class="sm:col-span-2">
+                <label for="max-price" class="block font-medium mb-1">Max price ($)</label>
+                <input id="max-price" type="number" min="0" step="0.01" inputmode="decimal" x-model="maxPrice"
+                       @input.debounce.300ms="searchProducts()"
+                       class="w-full border border-slate-400 rounded-lg px-3 py-2.5">
+            </div>
+            <div class="sm:col-span-2 flex flex-col justify-end gap-2">
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" x-model="whole" @change="searchProducts()" class="w-4 h-4">
+                    Whole words only
+                </label>
+                <button type="button" @click="underHundred()"
+                        class="border border-blue-700 text-blue-800 hover:bg-blue-50 font-medium px-4 py-2 rounded-lg">
+                    Under $100
+                </button>
+            </div>
+        </div>
+
+        <!-- filters + reset -->
+        <div x-show="activeFilters.length" class="flex flex-wrap items-center gap-2 text-sm">
+            <span class="text-slate-700">Filters:</span>
+            <template x-for="f in activeFilters" :key="f">
+                <span class="bg-blue-50 border border-blue-200 text-blue-900 rounded-full px-3 py-1" x-text="f"></span>
+            </template>
+            <button type="button" @click="resetFilters()"
+                    class="text-blue-800 underline underline-offset-2 px-2 py-1">Reset filters</button>
+        </div>
+
+        <div aria-live="polite" class="text-sm">
+            <p x-show="rangeError" role="alert" class="text-red-800">⚠ <span x-text="rangeError"></span></p>
+            <p x-show="searchHint" class="text-slate-700" x-text="searchHint"></p>
+            <p x-show="searchLoading" class="text-slate-700">Searching…</p>
+            <p x-show="searchError" role="alert" class="text-red-800">⚠ <span x-text="searchError"></span></p>
+            <p x-show="!searchLoading && !searchError && !rangeError && !searchHint && searched && results.length === 0"
+               class="text-slate-800">No products match <span x-text="matchText"></span>. Try fewer words or reset the filters.</p>
+            <p x-show="!searchLoading && results.length > 0" class="text-slate-700"
+               x-text="`Showing ${offset + 1}–${offset + results.length} of ${totalSize} product${totalSize === 1 ? '' : 's'}`"></p>
+            <p x-show="cacheKey" class="text-xs text-slate-600 font-mono break-all">
+                Cache key: <span x-text="cacheKey"></span>
+            </p>
+        </div>
+
+        <ul class="divide-y divide-slate-100 max-h-72 overflow-auto border border-slate-200 rounded-lg"
+            :aria-busy="searchLoading">
+            <template x-for="p in results" :key="p.id">
+                <li>
+                    <button type="button" @click="selectProduct(p.id)" :aria-pressed="productId === p.id"
+                            class="w-full text-left px-3 py-2.5 flex justify-between gap-4 hover:bg-slate-50"
+                            :class="productId === p.id && 'bg-blue-50 font-semibold'">
+                        <span><span x-show="productId === p.id" aria-hidden="true">✓ </span><span x-text="p.name"></span></span>
+                        <span class="tabular-nums text-slate-800" x-text="money(toCents(p.price))"></span>
+                    </button>
+                </li>
+            </template>
+        </ul>
+
+        <!-- A03: paging with offset -->
+        <nav x-show="totalSize > PAGE_SIZE && !rangeError" aria-label="Product pages" class="flex items-center justify-between gap-2">
+            <button type="button" @click="prevPage()" :disabled="offset === 0 || searchLoading"
+                    class="border border-slate-400 rounded-lg px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">← Previous</button>
+            <span class="text-sm text-slate-700" x-text="`Page ${Math.floor(offset / PAGE_SIZE) + 1} of ${Math.ceil(totalSize / PAGE_SIZE)}`"></span>
+            <button type="button" @click="nextPage()" :disabled="offset + results.length >= totalSize || searchLoading"
+                    class="border border-slate-400 rounded-lg px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">Next →</button>
+        </nav>
+    </section>
+
+    <!-- 3. purchase -->
+    <form @submit.prevent="placePurchase()" aria-labelledby="h-purchase"
+          class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 sm:p-6 space-y-4">
+        <h2 id="h-purchase" class="text-lg font-semibold"><span class="text-blue-700">3.</span> Purchase</h2>
+
+        <div aria-live="polite">
+            <p x-show="!productId" class="text-slate-700">Select a product above.</p>
+            <p x-show="productLoading" class="text-slate-700">Loading product…</p>
+            <p x-show="productError" role="alert" class="text-red-800">⚠ <span x-text="productError"></span></p>
+        </div>
+
+        <div x-show="product" class="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <p class="col-span-2 sm:col-span-4 font-semibold" x-text="product?.name"></p>
+            <p><span class="block text-xs text-slate-700">Price</span><span class="tabular-nums" x-text="product && money(toCents(product.price))"></span></p>
+            <p><span class="block text-xs text-slate-700">Bought</span><span x-text="product && `${product.times_purchased} times`"></span></p>
+            <p><span class="block text-xs text-slate-700">In stock</span><span x-text="product?.stock ?? '—'"></span></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+            <div>
+                <label for="quantity" class="block font-medium mb-1">Quantity (1–10)</label>
+                <input id="quantity" type="number" min="1" max="10" step="1" required inputmode="numeric"
+                       x-model.number="quantity"
+                       class="w-full border border-slate-400 rounded-lg px-3 py-2.5">
+            </div>
+
+            <!-- summary next to the button -->
+            <div class="sm:col-span-2 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm space-y-1">
+                <p class="font-semibold">Summary</p>
+                <p>Customer: <strong x-text="customerName || '—'"></strong></p>
+                <p>Card: <strong x-text="cardLabel || '—'"></strong></p>
+                <p>Product: <strong x-text="product?.name || '—'"></strong></p>
+                <p>Quantity: <strong x-text="quantityOk ? quantity : '—'"></strong></p>
+                <p class="text-base">Estimated total: <strong class="tabular-nums" x-text="product && quantityOk ? money(totalCents) : '—'"></strong></p>
+                <p class="text-xs text-slate-700">The server sets the final price when you place the purchase.</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" :disabled="!canSubmit || submitting"
+                    class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-6 py-3 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed">
+                <span x-text="submitting ? 'Placing purchase…' : 'Place purchase'"></span>
+            </button>
+            <p x-show="!canSubmit && !submitting" class="text-sm text-slate-700" x-text="missingStep"></p>
+        </div>
+
+        <div aria-live="polite">
+            <p x-show="submitError" role="alert" class="bg-red-50 border border-red-300 text-red-800 rounded-lg p-3">
+                ⚠ <span x-text="submitError"></span>
+            </p>
+            <div x-show="receipt" class="bg-green-50 border border-green-300 text-green-900 rounded-lg p-4 space-y-1">
+                <p class="font-semibold">✓ Purchase recorded</p>
+                <p><span x-text="receipt?.customer_name"></span> bought <span x-text="receipt?.quantity"></span> ×
+                   <span x-text="receipt?.product_name"></span> at <span x-text="receipt && money(toCents(receipt.unit_price))"></span> each.</p>
+                <p class="text-lg">Charged: <strong class="tabular-nums" x-text="receipt && money(toCents(receipt.total))"></strong>
+                   to <span x-text="receipt?.card"></span></p>
+                <p class="text-sm">Purchase IDs <span x-text="receipt?.purchase_ids.join(', ')"></span> ·
+                   <span x-text="receipt && niceDateTime(receipt.purchase_date)"></span> ·
+                   <span x-text="receipt?.stock_left"></span> left in stock</p>
+            </div>
+        </div>
+    </form>
+
+    <!-- 4. history -->
+    <section aria-labelledby="h-history" class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 sm:p-6 space-y-3">
+        <h2 id="h-history" class="text-lg font-semibold"><span class="text-blue-700">4.</span> Recent purchases</h2>
+        <div aria-live="polite">
+            <p x-show="!customerId" class="text-slate-700">Choose a customer to see their history.</p>
+            <p x-show="customerId && historyLoading" class="text-slate-700">Loading purchases…</p>
+            <p x-show="historyError" role="alert" class="text-red-800">⚠ <span x-text="historyError"></span></p>
+            <p x-show="history !== null && history.length === 0" class="text-slate-800">No purchases yet.</p>
+        </div>
+        <div x-show="history && history.length > 0" class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <caption class="sr-only">The customer's 10 most recent purchases</caption>
+                <thead class="border-b border-slate-300">
+                    <tr>
+                        <th scope="col" class="py-2 pr-3">Date</th>
+                        <th scope="col" class="pr-3">Product</th>
+                        <th scope="col" class="pr-3 hidden sm:table-cell">Department</th>
+                        <th scope="col" class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="row in history ?? []" :key="row.id">
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2 pr-3 whitespace-nowrap" x-text="niceDate(row.purchase_date)"></td>
+                            <td class="pr-3" x-text="row.product_name"></td>
+                            <td class="pr-3 hidden sm:table-cell" x-text="row.department"></td>
+                            <td class="text-right tabular-nums" x-text="money(toCents(row.amount))"></td>
+                        </tr>
+                    </template>
+                </tbody>
+                <tfoot>
+                    <!-- A2 total -->
+                    <tr class="font-semibold">
+                        <td class="py-2" colspan="2" x-text="`Total of these ${history?.length ?? 0}`"></td>
+                        <td class="hidden sm:table-cell"></td>
+                        <td class="text-right tabular-nums" x-text="money(historyTotalCents)"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+
+    <!-- dev tools -->
+    <details class="bg-amber-50 border border-amber-300 rounded-xl p-4 sm:p-6">
+        <summary class="font-semibold cursor-pointer">🛠 Developer tools (not part of the shop)</summary>
+        <div class="space-y-4 mt-4">
+            <form @submit.prevent="changePrice()" class="space-y-2">
+                <p class="font-medium">Change the selected product's price</p>
+                <p class="text-sm text-slate-800" x-text="product ? product.name : 'Select a product first.'"></p>
+                <div class="flex flex-wrap items-end gap-2">
+                    <div>
+                        <label for="new-price" class="block text-sm font-medium mb-1">New price ($)</label>
+                        <input id="new-price" type="number" min="0.01" step="0.01" x-model="newPrice" required
+                               :disabled="!product" class="w-36 border border-slate-400 rounded-lg px-3 py-2 bg-white">
+                    </div>
+                    <button type="submit" :disabled="!product || changingPrice"
+                            class="bg-amber-700 hover:bg-amber-800 text-white font-medium px-4 py-2 rounded-lg disabled:opacity-60">
+                        <span x-text="changingPrice ? 'Updating…' : 'Update price'"></span>
+                    </button>
+                </div>
+                <p aria-live="polite" x-show="priceMessage" class="text-sm" x-text="priceMessage"></p>
+            </form>
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" x-model="slow" @change="searchProducts()" class="w-4 h-4">
+                Simulate a slow, unpredictable network for searches (0.1–2 s per request)
+            </label>
+        </div>
+    </details>
+</main>
+
+<script>
+    const MIN_LENGTH = 2;
+    const PAGE_SIZE = 25;
+    const CARD_NAMES = { visa: 'Visa', mastercard: 'Mastercard', americanexpress: 'American Express', discover: 'Discover' };
+
+    // A3 nicer field names
+    const FIELD_LABELS = {
+        first_name: 'First name', last_name: 'Last name', email: 'Email', address: 'Street address',
+        zipcode: 'ZIP code', state_code: 'State', card_type: 'Card type', card_number: 'Card number',
+        quantity: 'Quantity', price: 'Price', min_price: 'Min price', max_price: 'Max price',
+        customer_id: 'Customer', card_id: 'Card', product_id: 'Product',
+    };
+
+    // money in cents
+    const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    function toCents(price) { return Math.round(Number(price) * 100); }
+    function money(cents) { return dollars.format(cents / 100); }
+
+    // A3 turn the 422 errors into normal sentences
+    function friendly(e) {
+        const field = e.loc?.at(-1);
+        const label = FIELD_LABELS[field] ?? field;
+        switch (e.type) {
+            case 'string_pattern_mismatch': return `${label} has the wrong format`;
+            case 'missing': return `${label} is required`;
+            case 'string_too_short': return `${label} can't be empty`;
+            case 'string_too_long': return `${label} is too long`;
+            case 'literal_error': case 'enum': return `Choose a ${label.toLowerCase()} from the list`;
+            case 'greater_than_equal': case 'less_than_equal': case 'greater_than':
+                return `${label} ${e.msg.replace(/^Input should be/, 'should be')}`;
+            default: return `${label}: ${e.msg}`;
+        }
+    }
+
+    // error with the status code and field errors
+    class ApiError extends Error {
+        constructor(message, status, fields = {}) { super(message); this.status = status; this.fields = fields; }
+    }
+
+    async function request(method, url, body, signal) {
+        const options = { method, signal };
+        if (body !== undefined) {
+            options.headers = { 'Content-Type': 'application/json' };
+            options.body = JSON.stringify(body);
+        }
+        let response;
+        try {
+            response = await fetch(url, options);
+        } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            throw new ApiError("Can't reach the server. Check that api.py is running, then try again.", 0);
+        }
+        // A03: every answer is {response_code, error_response, data, total_size, size, offset, limit}
+        let reply = null;
+        try { reply = await response.json(); } catch { /* not JSON, like a plain 500 page */ }
+        if (!response.ok) {
+            const err = reply?.error_response;
+            if (Array.isArray(err?.details)) {
+                const fields = {};
+                for (const e of err.details) fields[e.loc?.at(-1)] ??= friendly(e);
+                throw new ApiError(Object.values(fields).join('. ') + '.', response.status, fields);
+            }
+            if (err?.message) throw new ApiError(err.message + '.', response.status);
+            throw new ApiError(`Something went wrong on the server (error ${response.status}). Try again in a moment.`, response.status);
+        }
+        return { data: reply.data, reply, response };   // .data is the actual thing, reply has the paging info
+    }
+    const getJSON = async url => (await request('GET', url)).data;
+
+    function emptyCustomer() {
+        return { first_name: '', last_name: '', email: '', address: '', zipcode: '',
+                 state_code: '', card_type: '', card_number: '' };
+    }
+
+    function shop() {
+        return {
+            pageError: '',
+
+            // 1. customer
+            customers: [], customersLoading: true,
+            customerId: '', customer: null, cardId: '',
+            customerLoading: false, customerError: '',
+
+            // register
+            registerOpen: false,
+            newCustomer: emptyCustomer(), fieldErrors: {},
+            saving: false, registerMessage: '', registerError: '', skipBrowserChecks: false,
+            registerFields: [
+                { name: 'first_name', label: 'First name', autocomplete: 'given-name', maxlength: 40 },
+                { name: 'last_name', label: 'Last name', autocomplete: 'family-name', maxlength: 40 },
+                { name: 'email', label: 'Email', type: 'email', autocomplete: 'email', wide: true, maxlength: 100 },
+                { name: 'address', label: 'Street address', autocomplete: 'street-address', wide: true, maxlength: 100 },
+                { name: 'zipcode', label: 'ZIP code', pattern: '\\d{5}', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: 5 },
+                { name: 'state_code', label: 'State (2 letters, like TX)', pattern: '[A-Za-z]{2}', maxlength: 2 },
+                { name: 'card_type', label: 'Card type' },
+                { name: 'card_number', label: 'Card number (16 digits)', pattern: '\\d{16}', inputmode: 'numeric', autocomplete: 'off', maxlength: 16 },
+            ],
+
+            // 2. search
+            query: '', minPrice: '', maxPrice: '', sort: 'name', whole: false, slow: false,
+            results: [], searched: false, searchLoading: false, searchError: '', rangeError: '',
+            cacheStatus: '', cacheKey: '', searchCount: 0, controller: null,
+            offset: 0, totalSize: 0,   // A03 paging
+
+            // 3. purchase
+            productId: '', product: null, productLoading: false, productError: '',
+            quantity: 1, submitting: false, submitError: '', receipt: null,
+
+            // 4. history
+            history: null, historyLoading: false, historyError: '',
+
+            // dev tools
+            newPrice: '', priceMessage: '', changingPrice: false,
+
+            async init() {
+                try {
+                    this.customers = await getJSON('/api/customers');
+                } catch (err) {
+                    this.pageError = `Couldn't load customers. ${err.message}`;
+                } finally {
+                    this.customersLoading = false;
+                }
+                this.searchProducts();
+            },
+
+            // helpers
+            toCents, money, PAGE_SIZE,
+            cardName(type) { return CARD_NAMES[type] ?? type.charAt(0).toUpperCase() + type.slice(1); },
+            niceDate(iso) {
+                return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            },
+            niceDateTime(iso) {
+                return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            },
+
+            get customerName() { return this.customer?.name ?? ''; },
+            get cardLabel() {
+                const card = this.customer?.cards.find(c => c.card_id === this.cardId);
+                return card ? `${this.cardName(card.card_type)} ending ${card.last4}` : '';
+            },
+            get quantityOk() { return Number.isInteger(this.quantity) && this.quantity >= 1 && this.quantity <= 10; },
+            get totalCents() { return this.product ? toCents(this.product.price) * this.quantity : 0; },
+            get canSubmit() { return !!(this.customer && this.cardId && this.product && this.quantityOk); },
+            get missingStep() {
+                if (!this.customer) return 'Choose a customer first.';
+                if (!this.cardId) return 'Choose a card.';
+                if (!this.product) return 'Select a product.';
+                if (!this.quantityOk) return 'Quantity has to be a whole number from 1 to 10.';
+                return '';
+            },
+            // A2
+            get historyTotalCents() { return (this.history ?? []).reduce((sum, p) => sum + toCents(p.amount), 0); },
+
+            get cacheLabel() {
+                return {
+                    HIT: '✓ Cache HIT: from Redis',
+                    MISS: '○ Cache MISS: from MongoDB, now saved in Redis',
+                    OFF: '✕ Cache OFF: Redis is down, using MongoDB',
+                }[this.cacheStatus] ?? '';
+            },
+            get activeFilters() {
+                const f = [];
+                if (this.query.trim()) f.push(`“${this.query.trim()}”${this.whole ? ' (whole words)' : ''}`);
+                if (this.minPrice !== '') f.push(`from ${money(toCents(this.minPrice))}`);
+                if (this.maxPrice !== '') f.push(`up to ${money(toCents(this.maxPrice))}`);
+                if (this.sort !== 'name') f.push(document.querySelector(`#sort option[value="${this.sort}"]`)?.textContent);
+                return f;
+            },
+            get searchHint() {
+                const n = this.query.trim().length;
+                return n > 0 && n < MIN_LENGTH ? `Keep typing: searches start at ${MIN_LENGTH} letters.` : '';
+            },
+            get matchText() {
+                return this.query.trim() ? `“${this.query.trim()}”` : 'these filters';
+            },
+
+            // customer
+            async loadCustomer() {
+                // clear old stuff first so the old customer doesnt show
+                this.customer = null; this.cardId = ''; this.history = null;
+                this.customerError = ''; this.historyError = ''; this.receipt = null; this.submitError = '';
+                if (!this.customerId) return;
+
+                const id = this.customerId;
+                this.customerLoading = true;
+                try {
+                    const customer = await getJSON(`/api/customers/${id}`);
+                    if (id !== this.customerId) return;          // picked someone else already
+                    this.customer = customer;
+                    if (customer.cards.length === 1) this.cardId = customer.cards[0].card_id;
+                } catch (err) {
+                    if (id === this.customerId) this.customerError = `Couldn't load this customer. ${err.message}`;
+                } finally {
+                    if (id === this.customerId) this.customerLoading = false;
+                }
+                this.loadHistory();
+            },
+
+            async loadHistory() {
+                const id = this.customerId;
+                if (!id) return;
+                this.historyLoading = true; this.historyError = '';
+                try {
+                    const rows = await getJSON(`/api/customers/${id}/purchases`);
+                    if (id === this.customerId) this.history = rows;
+                } catch (err) {
+                    if (id === this.customerId) this.historyError = `Couldn't load purchases. ${err.message}`;
+                } finally {
+                    if (id === this.customerId) this.historyLoading = false;
+                }
+            },
+
+            async registerCustomer() {
+                this.saving = true;
+                this.fieldErrors = {}; this.registerMessage = ''; this.registerError = '';
+                try {
+                    const body = { ...this.newCustomer, state_code: this.newCustomer.state_code.toUpperCase() };
+                    const { data: created } = await request('POST', '/api/customers', body);
+                    this.registerMessage = `Registered ${created.name} (customer #${created.id}) and selected them.`;
+                    this.newCustomer = emptyCustomer();
+                    this.customers = await getJSON('/api/customers');
+                    this.customerId = created.id;
+                    await this.loadCustomer();
+                } catch (err) {
+                    // show errors under each field
+                    if (err.status === 422) {
+                        this.fieldErrors = err.fields;
+                        this.registerError = 'Fix the highlighted fields and try again.';
+                    } else if (err.status === 409) {
+                        const field = /card/i.test(err.message) ? 'card_number' : 'email';
+                        this.fieldErrors = { [field]: err.message };
+                        this.registerError = 'That customer looks like they already exist.';
+                    } else {
+                        this.registerError = err.message;
+                    }
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            // search
+            clearSearch() { this.query = ''; this.searchProducts(); },
+            underHundred() { this.minPrice = ''; this.maxPrice = '100'; this.searchProducts(); },   // A5
+            resetFilters() {
+                this.query = ''; this.minPrice = ''; this.maxPrice = ''; this.sort = 'name'; this.whole = false;
+                this.searchProducts();
+                document.getElementById('search').focus();
+            },
+
+            // anything that changes the search goes back to page 1
+            searchProducts() { this.offset = 0; return this.loadProducts(); },
+            nextPage() { this.offset += PAGE_SIZE; this.loadProducts(); },
+            prevPage() { this.offset = Math.max(0, this.offset - PAGE_SIZE); this.loadProducts(); },
+
+            async loadProducts() {
+                const term = this.query.trim();
+                this.rangeError = '';
+
+                // A7 dont even send the request if min > max
+                if (this.minPrice !== '' && this.maxPrice !== '' && Number(this.minPrice) > Number(this.maxPrice)) {
+                    this.controller?.abort();
+                    this.results = []; this.searchLoading = false; this.searchError = '';
+                    this.rangeError = `No products between ${money(toCents(this.minPrice))} and ${money(toCents(this.maxPrice))}: min is more than max.`;
+                    return;
+                }
+                if (term.length > 0 && term.length < MIN_LENGTH) return;   // too short
+
+                const params = new URLSearchParams({ sort: this.sort, limit: PAGE_SIZE, offset: this.offset });
+                if (term) params.set('q', term);
+                if (this.whole && term) params.set('whole', 'true');      // A4
+                if (this.minPrice !== '') params.set('min_price', this.minPrice);
+                if (this.maxPrice !== '') params.set('max_price', this.maxPrice);
+                if (this.slow) params.set('slow', '1');
+
+                // cancel the old search and ignore old responses (lesson 12)
+                this.controller?.abort();
+                this.controller = new AbortController();
+                const myNumber = ++this.searchCount;
+
+                this.searchLoading = true; this.searchError = '';
+                try {
+                    const { data, reply, response } = await request('GET', `/api/products?${params}`, undefined, this.controller.signal);
+                    if (myNumber !== this.searchCount) return;
+                    this.results = data;
+                    this.totalSize = reply.total_size;
+                    this.searched = true;
+                    this.cacheStatus = response.headers.get('X-Cache') ?? '';
+                    this.cacheKey = decodeURIComponent(response.headers.get('X-Cache-Key') ?? '');   // A8
+                } catch (err) {
+                    if (err.name === 'AbortError' || myNumber !== this.searchCount) return;
+                    this.results = []; this.totalSize = 0; this.cacheStatus = ''; this.cacheKey = '';   // dont leave the old badge up
+                    this.searchError = `Search failed. ${err.message}`;
+                } finally {
+                    if (myNumber === this.searchCount) this.searchLoading = false;
+                }
+            },
+
+            async selectProduct(id) {
+                this.productId = id;
+                this.product = null; this.productError = ''; this.receipt = null; this.submitError = ''; this.priceMessage = '';
+                this.productLoading = true;
+                try {
+                    const product = await getJSON(`/api/products/${id}`);   // not cached
+                    if (id !== this.productId) return;
+                    this.product = product;
+                    this.newPrice = product.price;
+                } catch (err) {
+                    if (id === this.productId) this.productError = `Couldn't load that product. ${err.message}`;
+                } finally {
+                    if (id === this.productId) this.productLoading = false;
+                }
+            },
+
+            // purchase
+            async placePurchase() {
+                if (!this.canSubmit || this.submitting) return;   // stop double clicks
+                this.submitting = true; this.submitError = ''; this.receipt = null;
+                try {
+                    const { data } = await request('POST', '/api/purchases', {
+                        customer_id: this.customerId, card_id: this.cardId,
+                        product_id: this.productId, quantity: this.quantity,
+                    });
+                    this.receipt = data;
+                    await Promise.all([this.loadHistory(), this.selectProductKeepReceipt()]);
+                } catch (err) {
+                    this.submitError = err.status === 409
+                        ? `Not enough stock. ${err.message} Lower the quantity or pick another product.`
+                        : `The purchase wasn't recorded. ${err.message}`;
+                } finally {
+                    this.submitting = false;
+                }
+            },
+            async selectProductKeepReceipt() {
+                // refresh stock after buying but keep the receipt
+                try { this.product = await getJSON(`/api/products/${this.productId}`); } catch { /* receipt is what matters */ }
+            },
+
+            // dev tools
+            async changePrice() {
+                this.changingPrice = true; this.priceMessage = '';
+                try {
+                    const { data } = await request('PATCH', `/api/products/${this.productId}/price`, { price: this.newPrice });
+                    this.product = { ...this.product, price: data.price };
+                    this.priceMessage = `✓ ${data.name} is now ${money(toCents(data.price))}. Cached searches were cleared, so the next search is a MISS.`;
+                    this.searchProducts();
+                } catch (err) {
+                    this.priceMessage = `⚠ Couldn't change the price. ${err.message}`;
+                } finally {
+                    this.changingPrice = false;
+                }
+            },
+        };
+    }
+</script>
+</body>
+</html>

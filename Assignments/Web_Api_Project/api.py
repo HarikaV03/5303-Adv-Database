@@ -1,5 +1,7 @@
 # A04 web api project
-# started from the lesson 14 api.py and added the activities + stock and monthly_sales bonus
+# started from the lesson 14 api.py and added the activities + stock and monthly_sales bonus.
+# bonus: every route returns the A03 standard shape through api_response() (in responses.py)
+# and /api/products has offset paging.
 # run: python api.py  then go to http://127.0.0.1:8080
 
 import json
@@ -16,11 +18,15 @@ from typing import Literal
 import redis
 import uvicorn
 from bson import Decimal128
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from responses import api_response, error_json
 
 HERE = Path(__file__).parent
 
@@ -43,6 +49,32 @@ CACHE_SECONDS = int(os.getenv("CACHE_SECONDS", "30"))
 STARTING_STOCK = int(os.getenv("STARTING_STOCK", "20"))
 
 app = FastAPI(title="A04 Store")
+
+
+# errors come back in the standard shape too. fastapi still does all the validation,
+# these handlers only change what the error looks like.
+
+# every HTTPException (my 404/409/400 ones, and fastapi's own like 405)
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    return error_json(exc.status_code, str(exc.detail), headers=getattr(exc, "headers", None))
+
+
+# bad query params or a bad body (the 422s)
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    details = []
+    for e in exc.errors():
+        # loc is like ("query", "limit") or ("body", "zipcode"), the page uses it to find the field
+        details.append({"loc": [str(part) for part in e["loc"]], "type": e["type"], "msg": e["msg"]})
+    parts = [f"{d['loc'][-1]}: {d['msg']}" for d in details]
+    return error_json(422, "Invalid request. " + "; ".join(parts), details)
+
+
+# anything that crashed. dont send the traceback or connection info, just a plain message
+@app.exception_handler(Exception)
+async def server_error(request: Request, exc: Exception):
+    return error_json(500, "Something went wrong on the server")
 
 
 # redis helpers, if redis breaks just keep going without the cache
@@ -197,7 +229,7 @@ def get_customers():
         if counts[item["name"]] > 1:
             item["name"] = f"{item['name']} (#{doc['_id']})"
         out.append(item)
-    return out
+    return api_response(out, total_size=len(out))   # no paging here, so total = everything
 
 
 def header_safe(text):
@@ -205,12 +237,13 @@ def header_safe(text):
     return quote(text, safe=":=/(),.-_ ")
 
 
-# allowed sorts (second key is a tie breaker)
+# allowed sorts. _id is always last so the order is the same every time (paging needs that,
+# otherwise a product could show up on two pages or none)
 SORTS = {
-    "name": [("product_name", 1)],
-    "name_desc": [("product_name", -1)],                       # A6
-    "price_asc": [("unit_price", 1), ("product_name", 1)],
-    "price_desc": [("unit_price", -1), ("product_name", 1)],
+    "name": [("product_name", 1), ("_id", 1)],
+    "name_desc": [("product_name", -1), ("_id", -1)],          # A6
+    "price_asc": [("unit_price", 1), ("product_name", 1), ("_id", 1)],
+    "price_desc": [("unit_price", -1), ("product_name", 1), ("_id", 1)],
 }
 
 
@@ -222,7 +255,8 @@ def get_products(
     min_price: Decimal | None = Query(default=None, ge=0),
     max_price: Decimal | None = Query(default=None, ge=0),
     sort: Literal["name", "name_desc", "price_asc", "price_desc"] = "name",   # anything else is a 422
-    limit: int = Query(default=25, ge=1, le=100),
+    limit: int = Query(default=100, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),                       # A03 paging
     slow: bool = False,       # for testing slow network (lesson 12)
 ):
     if slow:
@@ -237,14 +271,15 @@ def get_products(
     # check redis first, key has all the params
     version = products_version()
     key = (f"products:v{version}:q={term.lower()}:whole={whole}:min={min_price}"
-           f":max={max_price}:sort={sort}:limit={limit}")
+           f":max={max_price}:sort={sort}:limit={limit}:offset={offset}")
 
     if version is not None:
         cached = cache_get(key)
         if cached is not None:
             response.headers["X-Cache"] = "HIT"
             response.headers["X-Cache-Key"] = header_safe(key)   # A8
-            return json.loads(cached)
+            cached = json.loads(cached)
+            return api_response(cached["data"], total_size=cached["total_size"], offset=offset, limit=limit)
 
     # miss so go to mongo
     query = {}
@@ -262,7 +297,10 @@ def get_products(
     if price:
         query["unit_price"] = price
 
-    docs = db.products.find(query, {"product_name": 1, "unit_price": 1}).sort(SORTS[sort]).limit(limit)
+    # the count and the page use the SAME query. skip/limit happen in mongo, not in python
+    total = db.products.count_documents(query)
+    docs = (db.products.find(query, {"product_name": 1, "unit_price": 1})
+            .sort(SORTS[sort]).skip(offset).limit(limit))
     results = [product_out(doc) for doc in docs]
 
     # save in redis
@@ -270,10 +308,11 @@ def get_products(
         response.headers["X-Cache"] = "OFF"
         response.headers["X-Cache-Key"] = "(none, Redis is off)"
     else:
-        cache_set(key, json.dumps(results))
+        cache_set(key, json.dumps({"data": results, "total_size": total}))
         response.headers["X-Cache"] = "MISS"
         response.headers["X-Cache-Key"] = header_safe(key)
-    return results
+    # if offset is past the end, results is just [] and thats still a 200
+    return api_response(results, total_size=total, offset=offset, limit=limit)
 
 
 # not cached so the price is always current
@@ -285,7 +324,7 @@ def get_product(product_id: int):
     product = product_out(doc)
     product["times_purchased"] = db.purchases.count_documents({"product_id": product_id})
     product["stock"] = doc.get("stock")
-    return product
+    return api_response(product)
 
 
 # change price + clear cached searches
@@ -296,7 +335,7 @@ def change_price(product_id: int, change: PriceChange):
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail=f"Product {product_id} not found")
     invalidate_product_searches()
-    return product_out(db.products.find_one({"_id": product_id}))
+    return api_response(product_out(db.products.find_one({"_id": product_id})))
 
 
 @app.get("/api/customers/{customer_id}")
@@ -304,7 +343,7 @@ def get_customer(customer_id: int):
     doc = db.customers.find_one({"_id": customer_id})
     if doc is None:
         raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
-    return customer_detail_out(doc)
+    return api_response(customer_detail_out(doc))
 
 
 @app.get("/api/customers/{customer_id}/purchases")
@@ -312,10 +351,12 @@ def get_customer_purchases(customer_id: int):
     # 404 if no customer, [] if they just havent bought anything
     if db.customers.find_one({"_id": customer_id}, {"_id": 1}) is None:
         raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
+    # still only the 10 newest like before, but total_size says how many they have overall
+    total = db.purchases.count_documents({"customer_id": customer_id})
     docs = (db.purchases.find({"customer_id": customer_id})
             .sort([("purchase_date", -1), ("_id", -1)])     # newest first
             .limit(10))
-    return [purchase_out(doc) for doc in docs]
+    return api_response([purchase_out(doc) for doc in docs], total_size=total, offset=0, limit=10)
 
 
 @app.post("/api/customers", status_code=201)
@@ -341,7 +382,7 @@ def create_customer(new: NewCustomer):
         # in case two requests come in at the same time
         field = "card number" if "card_number" in str(err) else "email"
         raise HTTPException(status_code=409, detail=f"That {field} is already registered")
-    return customer_out(doc)
+    return api_response(customer_out(doc), response_code=201)
 
 
 CARD_NAMES = {"visa": "Visa", "mastercard": "Mastercard", "americanexpress": "American Express", "discover": "Discover"}
@@ -410,7 +451,7 @@ def create_purchase(new: NewPurchase):
         upsert=True,
     )
 
-    return {
+    return api_response({
         "purchase_ids": [doc["_id"] for doc in docs],
         "customer_name": full_name(customer),
         "card": f"{CARD_NAMES.get(card['card_type'], card['card_type'].title())} ending {card['card_number'][-4:]}",
@@ -420,7 +461,7 @@ def create_purchase(new: NewPurchase):
         "total": str(total),
         "stock_left": after["stock"],
         "purchase_date": now.isoformat(),
-    }
+    }, response_code=201)
 
 
 if __name__ == "__main__":

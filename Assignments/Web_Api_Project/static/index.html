@@ -194,7 +194,7 @@
             <p x-show="!searchLoading && !searchError && !rangeError && !searchHint && searched && results.length === 0"
                class="text-slate-800">No products match <span x-text="matchText"></span>. Try fewer words or reset the filters.</p>
             <p x-show="!searchLoading && results.length > 0" class="text-slate-700"
-               x-text="`${results.length} product${results.length === 1 ? '' : 's'}${results.length === 25 ? ' (first 25)' : ''}`"></p>
+               x-text="`Showing ${offset + 1}–${offset + results.length} of ${totalSize} product${totalSize === 1 ? '' : 's'}`"></p>
             <p x-show="cacheKey" class="text-xs text-slate-600 font-mono break-all">
                 Cache key: <span x-text="cacheKey"></span>
             </p>
@@ -213,6 +213,15 @@
                 </li>
             </template>
         </ul>
+
+        <!-- A03: paging with offset -->
+        <nav x-show="totalSize > PAGE_SIZE && !rangeError" aria-label="Product pages" class="flex items-center justify-between gap-2">
+            <button type="button" @click="prevPage()" :disabled="offset === 0 || searchLoading"
+                    class="border border-slate-400 rounded-lg px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">← Previous</button>
+            <span class="text-sm text-slate-700" x-text="`Page ${Math.floor(offset / PAGE_SIZE) + 1} of ${Math.ceil(totalSize / PAGE_SIZE)}`"></span>
+            <button type="button" @click="nextPage()" :disabled="offset + results.length >= totalSize || searchLoading"
+                    class="border border-slate-400 rounded-lg px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed">Next →</button>
+        </nav>
     </section>
 
     <!-- 3. purchase -->
@@ -350,6 +359,7 @@
 
 <script>
     const MIN_LENGTH = 2;
+    const PAGE_SIZE = 25;
     const CARD_NAMES = { visa: 'Visa', mastercard: 'Mastercard', americanexpress: 'American Express', discover: 'Discover' };
 
     // A3 nicer field names
@@ -399,18 +409,20 @@
             if (err.name === 'AbortError') throw err;
             throw new ApiError("Can't reach the server. Check that api.py is running, then try again.", 0);
         }
-        let data = null;
-        try { data = await response.json(); } catch { /* not JSON, like a plain 500 page */ }
+        // A03: every answer is {response_code, error_response, data, total_size, size, offset, limit}
+        let reply = null;
+        try { reply = await response.json(); } catch { /* not JSON, like a plain 500 page */ }
         if (!response.ok) {
-            if (Array.isArray(data?.detail)) {
+            const err = reply?.error_response;
+            if (Array.isArray(err?.details)) {
                 const fields = {};
-                for (const e of data.detail) fields[e.loc?.at(-1)] ??= friendly(e);
+                for (const e of err.details) fields[e.loc?.at(-1)] ??= friendly(e);
                 throw new ApiError(Object.values(fields).join('. ') + '.', response.status, fields);
             }
-            if (typeof data?.detail === 'string') throw new ApiError(data.detail + '.', response.status);
+            if (err?.message) throw new ApiError(err.message + '.', response.status);
             throw new ApiError(`Something went wrong on the server (error ${response.status}). Try again in a moment.`, response.status);
         }
-        return { data, response };
+        return { data: reply.data, reply, response };   // .data is the actual thing, reply has the paging info
     }
     const getJSON = async url => (await request('GET', url)).data;
 
@@ -447,6 +459,7 @@
             query: '', minPrice: '', maxPrice: '', sort: 'name', whole: false, slow: false,
             results: [], searched: false, searchLoading: false, searchError: '', rangeError: '',
             cacheStatus: '', cacheKey: '', searchCount: 0, controller: null,
+            offset: 0, totalSize: 0,   // A03 paging
 
             // 3. purchase
             productId: '', product: null, productLoading: false, productError: '',
@@ -470,7 +483,7 @@
             },
 
             // helpers
-            toCents, money,
+            toCents, money, PAGE_SIZE,
             cardName(type) { return CARD_NAMES[type] ?? type.charAt(0).toUpperCase() + type.slice(1); },
             niceDate(iso) {
                 return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -593,7 +606,12 @@
                 document.getElementById('search').focus();
             },
 
-            async searchProducts() {
+            // anything that changes the search goes back to page 1
+            searchProducts() { this.offset = 0; return this.loadProducts(); },
+            nextPage() { this.offset += PAGE_SIZE; this.loadProducts(); },
+            prevPage() { this.offset = Math.max(0, this.offset - PAGE_SIZE); this.loadProducts(); },
+
+            async loadProducts() {
                 const term = this.query.trim();
                 this.rangeError = '';
 
@@ -606,7 +624,7 @@
                 }
                 if (term.length > 0 && term.length < MIN_LENGTH) return;   // too short
 
-                const params = new URLSearchParams({ sort: this.sort, limit: 25 });
+                const params = new URLSearchParams({ sort: this.sort, limit: PAGE_SIZE, offset: this.offset });
                 if (term) params.set('q', term);
                 if (this.whole && term) params.set('whole', 'true');      // A4
                 if (this.minPrice !== '') params.set('min_price', this.minPrice);
@@ -620,15 +638,16 @@
 
                 this.searchLoading = true; this.searchError = '';
                 try {
-                    const { data, response } = await request('GET', `/api/products?${params}`, undefined, this.controller.signal);
+                    const { data, reply, response } = await request('GET', `/api/products?${params}`, undefined, this.controller.signal);
                     if (myNumber !== this.searchCount) return;
                     this.results = data;
+                    this.totalSize = reply.total_size;
                     this.searched = true;
                     this.cacheStatus = response.headers.get('X-Cache') ?? '';
                     this.cacheKey = decodeURIComponent(response.headers.get('X-Cache-Key') ?? '');   // A8
                 } catch (err) {
                     if (err.name === 'AbortError' || myNumber !== this.searchCount) return;
-                    this.results = []; this.cacheStatus = ''; this.cacheKey = '';   // dont leave the old badge up
+                    this.results = []; this.totalSize = 0; this.cacheStatus = ''; this.cacheKey = '';   // dont leave the old badge up
                     this.searchError = `Search failed. ${err.message}`;
                 } finally {
                     if (myNumber === this.searchCount) this.searchLoading = false;

@@ -78,6 +78,13 @@ customer and card ids and gives every product `stock: 20`.
   buying the last one can't both win. The loser gets a 409 "Only 0 left in stock".
 - [x] monthly_sales (+3): each purchase does an `$inc` with `upsert=True` on
   `{month, state_code, department}`.
+- [x] A03 response format (+3): after finishing A03 I brought the same `responses.py` over.
+  Every route now returns `{response_code, error_response, data, total_size, size, offset, limit}`,
+  errors too (404/409/422 all have the same shape, with the real status code). Products also got
+  `offset` paging, so the page says "Showing 26-50 of 100 products" and has Previous/Next buttons.
+  The page reads `.data` from every reply now. The details are in the
+  [A03 README](../Standardizing_Api_Responses/README.md). (The screenshots below are from before this
+  change, so they don't show the Previous/Next buttons, but everything else looks the same.)
 
 ## UX notes
 
